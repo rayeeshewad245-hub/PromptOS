@@ -1,16 +1,20 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Terminal, Code2, Sparkles, Download } from "lucide-react";
+import { Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2 } from "lucide-react";
 import BrowserMockup from "@/components/browser-mockup";
+import SourcePanel from "@/components/source-panel";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { generateWebsite } from "@/lib/generate-website";
+
+type OutputTab = "preview" | "source";
 
 export default function Home() {
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedHtml, setGeneratedHtml] = useState<string | null>(null);
   const [siteType, setSiteType] = useState("");
+  const [activeTab, setActiveTab] = useState<OutputTab>("preview");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -19,6 +23,7 @@ export default function Home() {
 
     setIsGenerating(true);
     setGeneratedHtml(null);
+    setActiveTab("preview");
 
     setTimeout(() => {
       const html = generateWebsite(prompt);
@@ -70,10 +75,10 @@ export default function Home() {
           <h1 className="text-2xl font-bold tracking-tight text-white">PromptOS</h1>
         </header>
 
-        {/* Hero Prompt Area */}
+        {/* Prompt area */}
         <main className="flex flex-col gap-6 w-full">
           <div className="relative group">
-            <div className="absolute -inset-0.5 bg-[#00ff66] opacity-0 group-focus-within:opacity-20 blur transition duration-500 rounded-lg"></div>
+            <div className="absolute -inset-0.5 bg-[#00ff66] opacity-0 group-focus-within:opacity-20 blur transition duration-500 rounded-lg" />
             <div className="relative bg-zinc-950 border border-zinc-800 rounded-lg overflow-hidden transition-colors group-focus-within:border-[#00ff66]/50 shadow-2xl">
               <Textarea
                 ref={textareaRef}
@@ -164,7 +169,7 @@ export default function Home() {
           )}
         </AnimatePresence>
 
-        {/* Preview Section */}
+        {/* Output section */}
         <AnimatePresence>
           {generatedHtml && (
             <motion.section
@@ -172,39 +177,79 @@ export default function Home() {
               initial={{ opacity: 0, y: 40, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-2"
-              data-testid="section-preview"
+              className="mt-2 flex flex-col gap-3"
+              data-testid="section-output"
             >
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <div className="flex items-center gap-3 flex-1">
-                  <div className="h-px bg-zinc-800 flex-1" />
-                  <span className="text-zinc-500 font-mono text-sm tracking-widest uppercase">Output</span>
-                  <div className="h-px bg-zinc-800 flex-1" />
+              {/* Top bar: type label + tabs + download */}
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+
+                {/* Left: generated label */}
+                <p className="text-zinc-600 font-mono text-xs">
+                  Generated{" "}
+                  <span className="text-[#00ff66]">{siteType}</span>{" "}
+                  template
+                </p>
+
+                {/* Centre: tab switcher */}
+                <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1">
+                  <TabButton
+                    active={activeTab === "preview"}
+                    onClick={() => setActiveTab("preview")}
+                    icon={<Monitor size={12} />}
+                    label="Preview"
+                    testId="tab-preview"
+                  />
+                  <TabButton
+                    active={activeTab === "source"}
+                    onClick={() => setActiveTab("source")}
+                    icon={<FileCode2 size={12} />}
+                    label="Source"
+                    testId="tab-source"
+                  />
                 </div>
+
+                {/* Right: download */}
                 <button
                   onClick={handleDownload}
                   className="flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff66]/40 rounded-full px-3 py-1.5 transition-colors bg-zinc-950 whitespace-nowrap"
                   data-testid="button-download"
                 >
                   <Download size={12} />
-                  Download HTML
+                  Download
                 </button>
               </div>
 
-              {siteType && (
-                <p className="text-zinc-600 font-mono text-xs mb-3">
-                  Generated <span className="text-[#00ff66]">{siteType}</span> template
-                </p>
-              )}
+              {/* Panel */}
+              <AnimatePresence mode="wait">
+                {activeTab === "preview" ? (
+                  <motion.div
+                    key="preview"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <BrowserMockup
+                      srcDoc={generatedHtml}
+                      url="generated-site.html"
+                      title="Generated Website"
+                    />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="source"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <SourcePanel html={generatedHtml} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-              <BrowserMockup
-                srcDoc={generatedHtml}
-                url="generated-site.html"
-                title="Generated Website"
-              />
-
-              <p className="text-zinc-700 font-mono text-xs mt-3 text-center">
-                Prompt another description above to regenerate
+              <p className="text-zinc-700 font-mono text-xs text-center">
+                Enter a new prompt above to regenerate
               </p>
             </motion.section>
           )}
@@ -212,5 +257,36 @@ export default function Home() {
 
       </div>
     </div>
+  );
+}
+
+// ── Tab button helper ──────────────────────────────────────
+function TabButton({
+  active,
+  onClick,
+  icon,
+  label,
+  testId,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+  testId: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      data-testid={testId}
+      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono font-medium transition-all"
+      style={{
+        background: active ? "#18181b" : "transparent",
+        color: active ? "#00ff66" : "#71717a",
+        border: active ? "1px solid #27272a" : "1px solid transparent",
+      }}
+    >
+      {icon}
+      {label}
+    </button>
   );
 }
