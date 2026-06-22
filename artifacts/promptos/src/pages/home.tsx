@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2 } from "lucide-react";
+import { Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2, Clock } from "lucide-react";
 import BrowserMockup from "@/components/browser-mockup";
 import SourcePanel from "@/components/source-panel";
+import HistoryPanel from "@/components/history-panel";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { generateWebsite } from "@/lib/generate-website";
+import { loadHistory, saveToHistory, type HistoryEntry } from "@/lib/history";
 
 type OutputTab = "preview" | "source";
 
@@ -15,8 +17,15 @@ export default function Home() {
   const [generatedHtml, setGeneratedHtml] = useState<string | null>(null);
   const [siteType, setSiteType] = useState("");
   const [activeTab, setActiveTab] = useState<OutputTab>("preview");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+
+  // Load history on mount
+  useEffect(() => {
+    setHistory(loadHistory());
+  }, []);
 
   const handleGenerate = () => {
     if (!prompt.trim()) return;
@@ -27,18 +36,33 @@ export default function Home() {
 
     setTimeout(() => {
       const html = generateWebsite(prompt);
-      setGeneratedHtml(html);
-      setIsGenerating(false);
-
       const typeMatch = prompt.toLowerCase().match(
         /restaurant|café|portfolio|shop|store|blog|agency|saas|startup/
       );
-      setSiteType(typeMatch ? typeMatch[0] : "landing page");
+      const type = typeMatch ? typeMatch[0] : "landing page";
+
+      setGeneratedHtml(html);
+      setSiteType(type);
+      setIsGenerating(false);
+
+      // Save to history
+      const updated = saveToHistory({ prompt, siteType: type, html });
+      setHistory(updated);
 
       setTimeout(() => {
         previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 100);
     }, 1400);
+  };
+
+  const handleRestore = (entry: HistoryEntry) => {
+    setPrompt(entry.prompt);
+    setGeneratedHtml(entry.html);
+    setSiteType(entry.siteType);
+    setActiveTab("preview");
+    setTimeout(() => {
+      previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -68,11 +92,48 @@ export default function Home() {
       <div className="w-full max-w-3xl px-6 pt-12 md:pt-24 flex flex-col gap-12 relative z-10">
 
         {/* Header */}
-        <header className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded bg-[#00ff66]/10 text-[#00ff66] border border-[#00ff66]/20">
-            <Terminal size={20} strokeWidth={2.5} />
+        <header className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-10 h-10 rounded bg-[#00ff66]/10 text-[#00ff66] border border-[#00ff66]/20">
+              <Terminal size={20} strokeWidth={2.5} />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-white">PromptOS</h1>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">PromptOS</h1>
+
+          {/* History button */}
+          <button
+            onClick={() => setHistoryOpen(true)}
+            data-testid="button-open-history"
+            className="relative flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-lg border transition-all"
+            style={{
+              color: history.length > 0 ? "#a1a1aa" : "#3f3f46",
+              borderColor: history.length > 0 ? "#27272a" : "#1c1c1e",
+              background: "transparent",
+            }}
+            onMouseEnter={(e) => {
+              if (history.length > 0) {
+                (e.currentTarget as HTMLElement).style.color = "#00ff66";
+                (e.currentTarget as HTMLElement).style.borderColor = "#00ff6640";
+                (e.currentTarget as HTMLElement).style.background = "#00ff6608";
+              }
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLElement).style.color = history.length > 0 ? "#a1a1aa" : "#3f3f46";
+              (e.currentTarget as HTMLElement).style.borderColor = history.length > 0 ? "#27272a" : "#1c1c1e";
+              (e.currentTarget as HTMLElement).style.background = "transparent";
+            }}
+          >
+            <Clock size={13} />
+            <span>History</span>
+            {history.length > 0 && (
+              <span
+                className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center"
+                style={{ background: "#00ff66", color: "#000" }}
+              >
+                {history.length}
+              </span>
+            )}
+          </button>
         </header>
 
         {/* Prompt area */}
@@ -108,7 +169,7 @@ export default function Home() {
           <Button
             onClick={handleGenerate}
             disabled={!prompt.trim() || isGenerating}
-            className="w-full h-14 md:h-16 text-lg font-semibold bg-[#00ff66] hover:bg-[#00cc52] text-black transition-all hover:shadow-[0_0_20px_rgba(0,255,102,0.3)] disabled:opacity-50 disabled:hover:shadow-none relative overflow-hidden"
+            className="w-full h-14 md:h-16 text-lg font-semibold bg-[#00ff66] hover:bg-[#00cc52] text-black transition-all hover:shadow-[0_0_20px_rgba(0,255,102,0.3)] disabled:opacity-50 disabled:hover:shadow-none"
             data-testid="button-generate"
           >
             {isGenerating ? (
@@ -145,7 +206,7 @@ export default function Home() {
           )}
         </main>
 
-        {/* Loading state */}
+        {/* Loading */}
         <AnimatePresence>
           {isGenerating && (
             <motion.div
@@ -169,7 +230,7 @@ export default function Home() {
           )}
         </AnimatePresence>
 
-        {/* Output section */}
+        {/* Output */}
         <AnimatePresence>
           {generatedHtml && (
             <motion.section
@@ -180,17 +241,14 @@ export default function Home() {
               className="mt-2 flex flex-col gap-3"
               data-testid="section-output"
             >
-              {/* Top bar: type label + tabs + download */}
+              {/* Output toolbar */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
-
-                {/* Left: generated label */}
                 <p className="text-zinc-600 font-mono text-xs">
                   Generated{" "}
                   <span className="text-[#00ff66]">{siteType}</span>{" "}
                   template
                 </p>
 
-                {/* Centre: tab switcher */}
                 <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1">
                   <TabButton
                     active={activeTab === "preview"}
@@ -208,7 +266,6 @@ export default function Home() {
                   />
                 </div>
 
-                {/* Right: download */}
                 <button
                   onClick={handleDownload}
                   className="flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff66]/40 rounded-full px-3 py-1.5 transition-colors bg-zinc-950 whitespace-nowrap"
@@ -256,11 +313,19 @@ export default function Home() {
         </AnimatePresence>
 
       </div>
+
+      {/* History drawer */}
+      <HistoryPanel
+        open={historyOpen}
+        entries={history}
+        onClose={() => setHistoryOpen(false)}
+        onRestore={handleRestore}
+        onEntriesChange={setHistory}
+      />
     </div>
   );
 }
 
-// ── Tab button helper ──────────────────────────────────────
 function TabButton({
   active,
   onClick,
