@@ -1,35 +1,39 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Terminal, Code2, Play, Sparkles } from "lucide-react";
+import { Loader2, Terminal, Code2, Sparkles, Download } from "lucide-react";
 import BrowserMockup from "@/components/browser-mockup";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { generateWebsite } from "@/lib/generate-website";
 
 export default function Home() {
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
+  const [generatedHtml, setGeneratedHtml] = useState<string | null>(null);
+  const [siteType, setSiteType] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   const handleGenerate = () => {
     if (!prompt.trim()) return;
-    
+
     setIsGenerating(true);
-    setShowPreview(false);
-    
-    // Simulate generation time
+    setGeneratedHtml(null);
+
     setTimeout(() => {
+      const html = generateWebsite(prompt);
+      setGeneratedHtml(html);
       setIsGenerating(false);
-      setShowPreview(true);
-      
-      // Scroll to preview smoothly
+
+      const typeMatch = prompt.toLowerCase().match(
+        /restaurant|café|portfolio|shop|store|blog|agency|saas|startup/
+      );
+      setSiteType(typeMatch ? typeMatch[0] : "landing page");
+
       setTimeout(() => {
-        window.scrollTo({
-          top: document.body.scrollHeight,
-          behavior: "smooth"
-        });
+        previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 100);
-    }, 1500);
+    }, 1400);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -39,17 +43,25 @@ export default function Home() {
     }
   };
 
-  // Auto-focus on mount
+  const handleDownload = () => {
+    if (!generatedHtml) return;
+    const blob = new Blob([generatedHtml], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "website.html";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   useEffect(() => {
     textareaRef.current?.focus();
   }, []);
 
   return (
     <div className="min-h-[100dvh] w-full flex flex-col items-center bg-black text-white selection:bg-[#00ff66] selection:text-black font-sans pb-24">
-      {/* Background ambient noise/glow could go here, keeping it pure black for maximum contrast as requested */}
-      
       <div className="w-full max-w-3xl px-6 pt-12 md:pt-24 flex flex-col gap-12 relative z-10">
-        
+
         {/* Header */}
         <header className="flex items-center gap-3">
           <div className="flex items-center justify-center w-10 h-10 rounded bg-[#00ff66]/10 text-[#00ff66] border border-[#00ff66]/20">
@@ -75,7 +87,7 @@ export default function Home() {
               <div className="flex justify-between items-center px-4 py-3 bg-zinc-900/50 border-t border-zinc-800/50 text-xs font-mono text-zinc-500">
                 <div className="flex items-center gap-2">
                   <Code2 size={14} />
-                  <span>Natural Language Engine v2.0</span>
+                  <span>Template Engine v1.0</span>
                 </div>
                 <div className="hidden sm:flex items-center gap-1">
                   <span>Press</span>
@@ -105,59 +117,95 @@ export default function Home() {
                 Generate Website
               </span>
             )}
-            
-            {/* Shimmer effect */}
-            {!isGenerating && (
-              <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent hover:animate-[shimmer_1.5s_infinite]" />
-            )}
           </Button>
+
+          {/* Example prompts */}
+          {!generatedHtml && !isGenerating && (
+            <div className="flex flex-wrap gap-2">
+              {[
+                "A SaaS tool called Archon for developer teams",
+                "A portfolio for a freelance photographer",
+                "An Italian restaurant called La Stella",
+                "A clothing shop called Thread",
+              ].map((example) => (
+                <button
+                  key={example}
+                  onClick={() => setPrompt(example)}
+                  className="text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff66]/40 rounded-full px-3 py-1.5 transition-colors bg-zinc-950"
+                >
+                  {example}
+                </button>
+              ))}
+            </div>
+          )}
         </main>
+
+        {/* Loading state */}
+        <AnimatePresence>
+          {isGenerating && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex flex-col items-center gap-4 py-12"
+            >
+              <div className="flex gap-1.5">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <motion.div
+                    key={i}
+                    className="w-1.5 h-8 bg-[#00ff66] rounded-full"
+                    animate={{ scaleY: [0.3, 1, 0.3] }}
+                    transition={{ repeat: Infinity, duration: 0.9, delay: i * 0.12 }}
+                  />
+                ))}
+              </div>
+              <p className="text-zinc-500 font-mono text-sm">Building your website...</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Preview Section */}
         <AnimatePresence>
-          {showPreview && (
+          {generatedHtml && (
             <motion.section
+              ref={previewRef}
               initial={{ opacity: 0, y: 40, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-8"
+              className="mt-2"
               data-testid="section-preview"
             >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="h-px bg-zinc-800 flex-1" />
-                <span className="text-zinc-500 font-mono text-sm tracking-widest uppercase">Output</span>
-                <div className="h-px bg-zinc-800 flex-1" />
-              </div>
-              
-              <BrowserMockup url="localhost:3000" title="Generated App">
-                {/* Mockup Landing Page */}
-                <div className="w-full h-full bg-white text-zinc-900 font-sans flex flex-col overflow-hidden rounded-b-md">
-                  <header className="px-6 py-4 flex justify-between items-center border-b border-zinc-200">
-                    <div className="font-bold text-lg tracking-tight">AcmeCorp</div>
-                    <nav className="hidden sm:flex gap-6 text-sm font-medium text-zinc-600">
-                      <a href="#" className="hover:text-zinc-900">Features</a>
-                      <a href="#" className="hover:text-zinc-900">Pricing</a>
-                      <a href="#" className="hover:text-zinc-900">About</a>
-                    </nav>
-                    <div className="px-4 py-2 bg-zinc-900 text-white rounded text-sm font-medium">Get Started</div>
-                  </header>
-                  <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-zinc-50">
-                    <div className="inline-flex items-center rounded-full border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-600 mb-6 bg-white">
-                      New Release v1.0
-                    </div>
-                    <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-zinc-900 mb-4 max-w-2xl">
-                      The fastest way to build anything.
-                    </h2>
-                    <p className="text-zinc-500 text-lg max-w-xl mb-8">
-                      Stop writing boilerplate. Start building the features that actually matter to your users.
-                    </p>
-                    <div className="flex gap-4">
-                      <div className="px-6 py-3 bg-zinc-900 text-white rounded-md font-medium shadow-sm">Start Free Trial</div>
-                      <div className="px-6 py-3 bg-white border border-zinc-200 text-zinc-900 rounded-md font-medium shadow-sm">View Docs</div>
-                    </div>
-                  </div>
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3 flex-1">
+                  <div className="h-px bg-zinc-800 flex-1" />
+                  <span className="text-zinc-500 font-mono text-sm tracking-widest uppercase">Output</span>
+                  <div className="h-px bg-zinc-800 flex-1" />
                 </div>
-              </BrowserMockup>
+                <button
+                  onClick={handleDownload}
+                  className="flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff66]/40 rounded-full px-3 py-1.5 transition-colors bg-zinc-950 whitespace-nowrap"
+                  data-testid="button-download"
+                >
+                  <Download size={12} />
+                  Download HTML
+                </button>
+              </div>
+
+              {siteType && (
+                <p className="text-zinc-600 font-mono text-xs mb-3">
+                  Generated <span className="text-[#00ff66]">{siteType}</span> template
+                </p>
+              )}
+
+              <BrowserMockup
+                srcDoc={generatedHtml}
+                url="generated-site.html"
+                title="Generated Website"
+              />
+
+              <p className="text-zinc-700 font-mono text-xs mt-3 text-center">
+                Prompt another description above to regenerate
+              </p>
             </motion.section>
           )}
         </AnimatePresence>
