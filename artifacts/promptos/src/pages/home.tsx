@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2, Clock } from "lucide-react";
+import { Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2, Clock, Link, Check } from "lucide-react";
 import BrowserMockup from "@/components/browser-mockup";
 import SourcePanel from "@/components/source-panel";
 import HistoryPanel from "@/components/history-panel";
@@ -19,6 +19,8 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<OutputTab>("preview");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [sharing, setSharing] = useState(false);
+  const [shareSuccess, setShareSuccess] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -81,6 +83,28 @@ export default function Home() {
     a.download = "website.html";
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleShare = async () => {
+    if (!generatedHtml || sharing) return;
+    setSharing(true);
+    try {
+      const res = await fetch("/api/shares", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ html: generatedHtml, prompt, siteType }),
+      });
+      if (!res.ok) throw new Error("Failed to create share");
+      const { id } = await res.json() as { id: string };
+      const shareUrl = `${window.location.origin}/s/${id}`;
+      await navigator.clipboard.writeText(shareUrl);
+      setShareSuccess(true);
+      setTimeout(() => setShareSuccess(false), 3000);
+    } catch (err) {
+      console.error("Share failed:", err);
+    } finally {
+      setSharing(false);
+    }
   };
 
   useEffect(() => {
@@ -299,14 +323,37 @@ export default function Home() {
                   />
                 </div>
 
-                <button
-                  onClick={handleDownload}
-                  className="flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff66]/40 rounded-full px-3 py-1.5 transition-colors bg-zinc-950 whitespace-nowrap"
-                  data-testid="button-download"
-                >
-                  <Download size={12} />
-                  Download
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleShare}
+                    disabled={sharing}
+                    className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-all whitespace-nowrap"
+                    style={{
+                      color: shareSuccess ? "#00ff66" : "#a1a1aa",
+                      borderColor: shareSuccess ? "#00ff6640" : "#27272a",
+                      background: shareSuccess ? "#00ff6610" : "#09090b",
+                    }}
+                    data-testid="button-share"
+                  >
+                    {sharing ? (
+                      <Loader2 size={12} className="animate-spin" />
+                    ) : shareSuccess ? (
+                      <Check size={12} />
+                    ) : (
+                      <Link size={12} />
+                    )}
+                    {shareSuccess ? "Link copied!" : sharing ? "Sharing…" : "Share"}
+                  </button>
+
+                  <button
+                    onClick={handleDownload}
+                    className="flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff66]/40 rounded-full px-3 py-1.5 transition-colors bg-zinc-950 whitespace-nowrap"
+                    data-testid="button-download"
+                  >
+                    <Download size={12} />
+                    Download
+                  </button>
+                </div>
               </div>
 
               {/* Panel */}
