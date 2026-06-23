@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2, Clock, Link, Check, BookmarkPlus, User } from "lucide-react";
+import JSZip from "jszip";
+import { Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2, Clock, Link, Check, BookmarkPlus, User, FolderArchive } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import BrowserMockup from "@/components/browser-mockup";
 import SourcePanel from "@/components/source-panel";
@@ -27,6 +28,7 @@ export default function Home() {
   const [shareSuccess, setShareSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [exportingZip, setExportingZip] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -89,6 +91,68 @@ export default function Home() {
     a.download = "website.html";
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleExportZip = async () => {
+    if (!generatedHtml || exportingZip) return;
+    setExportingZip(true);
+    try {
+      const zip = new JSZip();
+      const slug = (siteType || "website").toLowerCase().replace(/\s+/g, "-");
+      const now = new Date();
+
+      zip.file("index.html", generatedHtml);
+
+      zip.file(
+        "metadata.json",
+        JSON.stringify(
+          {
+            prompt,
+            siteType,
+            generatedAt: now.toISOString(),
+            generator: "PromptOS",
+            version: "1.0",
+          },
+          null,
+          2,
+        ),
+      );
+
+      zip.file(
+        "README.txt",
+        [
+          `PromptOS Export`,
+          `===============`,
+          ``,
+          `Site type : ${siteType}`,
+          `Generated : ${now.toLocaleString()}`,
+          ``,
+          `Prompt`,
+          `------`,
+          prompt,
+          ``,
+          `Files`,
+          `-----`,
+          `  index.html   — open this in any browser to view your site`,
+          `  metadata.json — machine-readable generation metadata`,
+          `  README.txt   — this file`,
+          ``,
+          `Built with PromptOS · promptos.app`,
+        ].join("\n"),
+      );
+
+      const content = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(content);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slug}-${now.toISOString().slice(0, 10)}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Export ZIP failed:", err);
+    } finally {
+      setExportingZip(false);
+    }
   };
 
   const handleSave = async () => {
@@ -437,12 +501,17 @@ export default function Home() {
                   </button>
 
                   <button
-                    onClick={handleDownload}
-                    className="flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff66]/40 rounded-full px-3 py-1.5 transition-colors bg-zinc-950 whitespace-nowrap"
-                    data-testid="button-download"
+                    onClick={handleExportZip}
+                    disabled={exportingZip}
+                    className="flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff66]/40 rounded-full px-3 py-1.5 transition-colors bg-zinc-950 whitespace-nowrap disabled:opacity-50"
+                    data-testid="button-export-zip"
                   >
-                    <Download size={12} />
-                    Download
+                    {exportingZip ? (
+                      <Loader2 size={12} className="animate-spin" />
+                    ) : (
+                      <FolderArchive size={12} />
+                    )}
+                    {exportingZip ? "Zipping…" : "Export ZIP"}
                   </button>
                 </div>
               </div>
