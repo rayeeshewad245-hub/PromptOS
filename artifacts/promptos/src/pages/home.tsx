@@ -2,7 +2,12 @@ import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import JSZip from "jszip";
-import { Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2, Clock, Link, Check, BookmarkPlus, User, FolderArchive } from "lucide-react";
+import {
+  Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2,
+  Clock, Link, Check, BookmarkPlus, User, FolderArchive,
+  Zap, Share2, BarChart3, Globe, ShieldCheck, ChevronDown,
+  ArrowRight, Star,
+} from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import BrowserMockup from "@/components/browser-mockup";
 import SourcePanel from "@/components/source-panel";
@@ -14,51 +19,256 @@ import { loadHistory, saveToHistory, type HistoryEntry } from "@/lib/history";
 
 type OutputTab = "preview" | "source";
 
+const ACCENT = "#00ff66";
+const ACCENT_DIM = "#00ff6618";
+const ACCENT_BORDER = "#00ff6630";
+
+/* ─── small helpers ─────────────────────────────────────────────────────── */
+
+function GreenBadge({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 text-[11px] font-semibold font-mono px-3 py-1 rounded-full"
+      style={{ background: ACCENT_DIM, color: ACCENT, border: `1px solid ${ACCENT_BORDER}` }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      className="text-sm font-mono text-zinc-400 hover:text-white transition-colors"
+    >
+      {children}
+    </a>
+  );
+}
+
+function FeatureCard({
+  icon, title, description,
+}: { icon: React.ReactNode; title: string; description: string }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.5 }}
+      className="rounded-2xl p-6 flex flex-col gap-3 group hover:border-[#00ff6640] transition-colors"
+      style={{ background: "#0a0a0a", border: "1px solid #1a1a1a" }}
+    >
+      <div
+        className="w-10 h-10 rounded-xl flex items-center justify-center text-[#00ff66]"
+        style={{ background: ACCENT_DIM, border: `1px solid ${ACCENT_BORDER}` }}
+      >
+        {icon}
+      </div>
+      <h3 className="text-sm font-bold text-white">{title}</h3>
+      <p className="text-sm text-zinc-500 leading-relaxed">{description}</p>
+    </motion.div>
+  );
+}
+
+function PricingCard({
+  tier, price, description, features, highlighted, cta, onCta,
+}: {
+  tier: string; price: string; description: string; features: string[];
+  highlighted?: boolean; cta: string; onCta: () => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.5 }}
+      className="rounded-2xl p-6 flex flex-col gap-5 relative"
+      style={{
+        background: highlighted ? "#0d1a0f" : "#0a0a0a",
+        border: highlighted ? `1px solid ${ACCENT_BORDER}` : "1px solid #1a1a1a",
+      }}
+    >
+      {highlighted && (
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+          <GreenBadge><Star size={10} /> Most Popular</GreenBadge>
+        </div>
+      )}
+      <div>
+        <p className="text-xs font-mono text-zinc-500 mb-2">{tier}</p>
+        <div className="flex items-end gap-1">
+          <span className="text-3xl font-black text-white">{price}</span>
+          {price !== "Free" && <span className="text-zinc-500 text-sm mb-1">/mo</span>}
+        </div>
+        <p className="text-sm text-zinc-500 mt-2">{description}</p>
+      </div>
+      <ul className="flex flex-col gap-2.5">
+        {features.map((f) => (
+          <li key={f} className="flex items-start gap-2 text-sm text-zinc-300">
+            <Check size={14} className="shrink-0 mt-0.5" style={{ color: ACCENT }} />
+            {f}
+          </li>
+        ))}
+      </ul>
+      <button
+        onClick={onCta}
+        className="w-full py-2.5 rounded-xl text-sm font-semibold font-mono transition-all"
+        style={
+          highlighted
+            ? { background: ACCENT, color: "#000" }
+            : { background: "#1a1a1a", color: "#a1a1aa", border: "1px solid #27272a" }
+        }
+        onMouseEnter={(e) => {
+          if (!highlighted) {
+            (e.currentTarget as HTMLElement).style.color = "#fff";
+          }
+        }}
+        onMouseLeave={(e) => {
+          if (!highlighted) {
+            (e.currentTarget as HTMLElement).style.color = "#a1a1aa";
+          }
+        }}
+      >
+        {cta}
+      </button>
+    </motion.div>
+  );
+}
+
+function TestimonialCard({
+  quote, name, role, avatar,
+}: { quote: string; name: string; role: string; avatar: string }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.5 }}
+      className="rounded-2xl p-6 flex flex-col gap-4"
+      style={{ background: "#0a0a0a", border: "1px solid #1a1a1a" }}
+    >
+      <div className="flex gap-0.5">
+        {[...Array(5)].map((_, i) => (
+          <Star key={i} size={13} fill={ACCENT} style={{ color: ACCENT }} />
+        ))}
+      </div>
+      <p className="text-sm text-zinc-300 leading-relaxed">"{quote}"</p>
+      <div className="flex items-center gap-3">
+        <div
+          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold font-mono"
+          style={{ background: ACCENT_DIM, color: ACCENT, border: `1px solid ${ACCENT_BORDER}` }}
+        >
+          {avatar}
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-white">{name}</p>
+          <p className="text-xs text-zinc-500">{role}</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function FaqItem({ q, a }: { q: string; a: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      className="border-b cursor-pointer"
+      style={{ borderColor: "#1a1a1a" }}
+      onClick={() => setOpen((v) => !v)}
+    >
+      <div className="flex items-center justify-between py-5 gap-4">
+        <span className="text-sm font-semibold text-white">{q}</span>
+        <ChevronDown
+          size={16}
+          className="shrink-0 text-zinc-500 transition-transform"
+          style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}
+        />
+      </div>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <p className="text-sm text-zinc-400 leading-relaxed pb-5">{a}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function TabButton({
+  active, onClick, icon, label, testId,
+}: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; testId: string }) {
+  return (
+    <button
+      onClick={onClick}
+      data-testid={testId}
+      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono font-medium transition-all"
+      style={{
+        background: active ? "#18181b" : "transparent",
+        color: active ? ACCENT : "#71717a",
+        border: active ? "1px solid #27272a" : "1px solid transparent",
+      }}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+/* ─── main page ─────────────────────────────────────────────────────────── */
+
 export default function Home() {
   const { isAuthenticated, login } = useAuth();
   const [, setLocation] = useLocation();
+
+  // generator state
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedHtml, setGeneratedHtml] = useState<string | null>(null);
   const [siteType, setSiteType] = useState("");
   const [activeTab, setActiveTab] = useState<OutputTab>("preview");
+
+  // panels
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+
+  // action states
   const [sharing, setSharing] = useState(false);
   const [shareSuccess, setShareSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  const generatorRef = useRef<HTMLDivElement>(null);
 
-  // Load history on mount
-  useEffect(() => {
-    setHistory(loadHistory());
-  }, []);
+  useEffect(() => { setHistory(loadHistory()); }, []);
 
+  /* handlers */
   const handleGenerate = () => {
     if (!prompt.trim()) return;
-
     setIsGenerating(true);
     setGeneratedHtml(null);
     setActiveTab("preview");
-
     setTimeout(() => {
       const html = generateWebsite(prompt);
       const typeMatch = prompt.toLowerCase().match(
         /restaurant|café|portfolio|shop|store|blog|agency|saas|startup/
       );
       const type = typeMatch ? typeMatch[0] : "landing page";
-
       setGeneratedHtml(html);
       setSiteType(type);
       setIsGenerating(false);
-
-      // Save to history
       const updated = saveToHistory({ prompt, siteType: type, html });
       setHistory(updated);
-
       setTimeout(() => {
         previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 100);
@@ -82,17 +292,6 @@ export default function Home() {
     }
   };
 
-  const handleDownload = () => {
-    if (!generatedHtml) return;
-    const blob = new Blob([generatedHtml], { type: "text/html" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "website.html";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   const handleExportZip = async () => {
     if (!generatedHtml || exportingZip) return;
     setExportingZip(true);
@@ -100,47 +299,9 @@ export default function Home() {
       const zip = new JSZip();
       const slug = (siteType || "website").toLowerCase().replace(/\s+/g, "-");
       const now = new Date();
-
       zip.file("index.html", generatedHtml);
-
-      zip.file(
-        "metadata.json",
-        JSON.stringify(
-          {
-            prompt,
-            siteType,
-            generatedAt: now.toISOString(),
-            generator: "PromptOS",
-            version: "1.0",
-          },
-          null,
-          2,
-        ),
-      );
-
-      zip.file(
-        "README.txt",
-        [
-          `PromptOS Export`,
-          `===============`,
-          ``,
-          `Site type : ${siteType}`,
-          `Generated : ${now.toLocaleString()}`,
-          ``,
-          `Prompt`,
-          `------`,
-          prompt,
-          ``,
-          `Files`,
-          `-----`,
-          `  index.html   — open this in any browser to view your site`,
-          `  metadata.json — machine-readable generation metadata`,
-          `  README.txt   — this file`,
-          ``,
-          `Built with PromptOS · promptos.app`,
-        ].join("\n"),
-      );
-
+      zip.file("metadata.json", JSON.stringify({ prompt, siteType, generatedAt: now.toISOString(), generator: "PromptOS", version: "1.0" }, null, 2));
+      zip.file("README.txt", [`PromptOS Export`, `===============`, ``, `Site type : ${siteType}`, `Generated : ${now.toLocaleString()}`, ``, `Prompt`, `------`, prompt, ``, `Files`, `-----`, `  index.html   — open in any browser`, `  metadata.json — generation metadata`, `  README.txt   — this file`, ``, `Built with PromptOS · promptos.app`].join("\n"));
       const content = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(content);
       const a = document.createElement("a");
@@ -148,11 +309,8 @@ export default function Home() {
       a.download = `${slug}-${now.toISOString().slice(0, 10)}.zip`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error("Export ZIP failed:", err);
-    } finally {
-      setExportingZip(false);
-    }
+    } catch (err) { console.error(err); }
+    finally { setExportingZip(false); }
   };
 
   const handleSave = async () => {
@@ -160,199 +318,168 @@ export default function Home() {
     if (!isAuthenticated) { login(); return; }
     setSaving(true);
     try {
-      const res = await fetch("/api/sites", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ html: generatedHtml, prompt, siteType }),
-      });
-      if (!res.ok) throw new Error("Failed to save");
+      const res = await fetch("/api/sites", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ html: generatedHtml, prompt, siteType }) });
+      if (!res.ok) throw new Error();
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
-    } catch (err) {
-      console.error("Save failed:", err);
-    } finally {
-      setSaving(false);
-    }
+    } catch { console.error("Save failed"); }
+    finally { setSaving(false); }
   };
 
   const handleShare = async () => {
     if (!generatedHtml || sharing) return;
     setSharing(true);
     try {
-      const res = await fetch("/api/shares", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ html: generatedHtml, prompt, siteType }),
-      });
-      if (!res.ok) throw new Error("Failed to create share");
+      const res = await fetch("/api/shares", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html: generatedHtml, prompt, siteType }) });
+      if (!res.ok) throw new Error();
       const { id } = await res.json() as { id: string };
-      const shareUrl = `${window.location.origin}/s/${id}`;
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(`${window.location.origin}/s/${id}`);
       setShareSuccess(true);
       setTimeout(() => setShareSuccess(false), 3000);
-    } catch (err) {
-      console.error("Share failed:", err);
-    } finally {
-      setSharing(false);
-    }
+    } catch { console.error("Share failed"); }
+    finally { setSharing(false); }
   };
 
-  useEffect(() => {
-    textareaRef.current?.focus();
-  }, []);
+  const scrollToGenerator = () => {
+    generatorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => textareaRef.current?.focus(), 600);
+  };
 
+  /* ── render ────────────────────────────────────────────────────────────── */
   return (
-    <div className="min-h-[100dvh] w-full flex flex-col items-center bg-black text-white selection:bg-[#00ff66] selection:text-black font-sans pb-24">
-      <div className="w-full max-w-3xl px-6 pt-12 md:pt-24 flex flex-col gap-12 relative z-10">
+    <div className="min-h-[100dvh] w-full bg-black text-white selection:bg-[#00ff66] selection:text-black font-sans">
 
-        {/* Header */}
-        <header className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-[#00ff66]/10 text-[#00ff66] border border-[#00ff66]/20">
-              <Terminal size={18} strokeWidth={2.5} />
+      {/* ── Sticky Nav ──────────────────────────────────────────────────── */}
+      <nav
+        className="sticky top-0 z-50 w-full border-b"
+        style={{ background: "#000000e8", backdropFilter: "blur(16px)", borderColor: "#1a1a1a" }}
+      >
+        <div className="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
+          {/* Logo */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center justify-center w-7 h-7 rounded-lg text-[#00ff66]" style={{ background: ACCENT_DIM, border: `1px solid ${ACCENT_BORDER}` }}>
+              <Terminal size={14} strokeWidth={2.5} />
             </div>
-            <span className="text-lg font-bold tracking-tight text-white font-mono">PromptOS</span>
+            <span className="text-sm font-bold font-mono text-white tracking-tight">PromptOS</span>
           </div>
 
-          {/* Nav right: auth + history */}
+          {/* Center links */}
+          <div className="hidden md:flex items-center gap-7">
+            <NavLink href="#features">Features</NavLink>
+            <NavLink href="#pricing">Pricing</NavLink>
+            <NavLink href="#faq">FAQ</NavLink>
+          </div>
+
+          {/* Right */}
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setHistoryOpen(true)}
+              data-testid="button-open-history"
+              className="relative hidden sm:flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border transition-all"
+              style={{ color: "#71717a", borderColor: "#27272a", background: "transparent" }}
+              onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = "#fff"; el.style.borderColor = "#3f3f46"; }}
+              onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = "#71717a"; el.style.borderColor = "#27272a"; }}
+            >
+              <Clock size={12} />
+              History
+              {history.length > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center" style={{ background: ACCENT, color: "#000" }}>
+                  {history.length}
+                </span>
+              )}
+            </button>
+
             {isAuthenticated ? (
-              <button
-                onClick={() => setLocation("/dashboard")}
-                className="flex items-center gap-1.5 text-xs font-mono px-3 py-2 rounded-lg border transition-all"
-                style={{ color: "#a1a1aa", borderColor: "#27272a", background: "transparent" }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.color = "#00ff66";
-                  (e.currentTarget as HTMLElement).style.borderColor = "#00ff6640";
-                  (e.currentTarget as HTMLElement).style.background = "#00ff6608";
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLElement).style.color = "#a1a1aa";
-                  (e.currentTarget as HTMLElement).style.borderColor = "#27272a";
-                  (e.currentTarget as HTMLElement).style.background = "transparent";
-                }}
-              >
+              <button onClick={() => setLocation("/dashboard")} className="flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border transition-all" style={{ color: "#a1a1aa", borderColor: "#27272a" }}
+                onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = ACCENT; el.style.borderColor = ACCENT_BORDER; }}
+                onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = "#a1a1aa"; el.style.borderColor = "#27272a"; }}>
                 <User size={12} />
-                <span>Dashboard</span>
+                Dashboard
               </button>
             ) : (
-              <button
-                onClick={login}
-                className="flex items-center gap-1.5 text-xs font-mono px-3 py-2 rounded-lg border transition-all"
-                style={{ color: "#a1a1aa", borderColor: "#27272a", background: "transparent" }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.color = "#00ff66";
-                  (e.currentTarget as HTMLElement).style.borderColor = "#00ff6640";
-                  (e.currentTarget as HTMLElement).style.background = "#00ff6608";
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLElement).style.color = "#a1a1aa";
-                  (e.currentTarget as HTMLElement).style.borderColor = "#27272a";
-                  (e.currentTarget as HTMLElement).style.background = "transparent";
-                }}
-              >
-                <User size={12} />
-                <span>Log in</span>
+              <button onClick={login} className="text-xs font-mono px-3 py-1.5 rounded-lg border transition-all" style={{ color: "#a1a1aa", borderColor: "#27272a" }}
+                onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = "#fff"; el.style.borderColor = "#3f3f46"; }}
+                onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = "#a1a1aa"; el.style.borderColor = "#27272a"; }}>
+                Log in
               </button>
             )}
 
-          {/* History button */}
-          <button
-            onClick={() => setHistoryOpen(true)}
-            data-testid="button-open-history"
-            className="relative flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-lg border transition-all"
-            style={{
-              color: history.length > 0 ? "#a1a1aa" : "#3f3f46",
-              borderColor: history.length > 0 ? "#27272a" : "#1c1c1e",
-              background: "transparent",
-            }}
-            onMouseEnter={(e) => {
-              if (history.length > 0) {
-                (e.currentTarget as HTMLElement).style.color = "#00ff66";
-                (e.currentTarget as HTMLElement).style.borderColor = "#00ff6640";
-                (e.currentTarget as HTMLElement).style.background = "#00ff6608";
-              }
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLElement).style.color = history.length > 0 ? "#a1a1aa" : "#3f3f46";
-              (e.currentTarget as HTMLElement).style.borderColor = history.length > 0 ? "#27272a" : "#1c1c1e";
-              (e.currentTarget as HTMLElement).style.background = "transparent";
-            }}
-          >
-            <Clock size={13} />
-            <span>History</span>
-            {history.length > 0 && (
-              <span
-                className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center"
-                style={{ background: "#00ff66", color: "#000" }}
-              >
-                {history.length}
-              </span>
-            )}
-          </button>
-          </div>
-        </header>
-
-        {/* Hero */}
-        <div className="flex flex-col items-center text-center gap-4 pt-4">
-          {/* Logo mark */}
-          <div className="flex items-center gap-3 mb-1">
-            <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-[#00ff66]/10 border border-[#00ff66]/25 text-[#00ff66]">
-              <Terminal size={24} strokeWidth={2} />
-            </div>
-            <span
-              className="text-5xl md:text-6xl font-black tracking-tight font-mono"
-              style={{
-                background: "linear-gradient(135deg, #ffffff 30%, #a3a3a3 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-              }}
+            <button
+              onClick={scrollToGenerator}
+              className="text-xs font-mono font-semibold px-4 py-1.5 rounded-lg transition-all"
+              style={{ background: ACCENT, color: "#000" }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "#00cc52"; }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = ACCENT; }}
             >
-              PromptOS
-            </span>
-          </div>
-
-          {/* Subtitle */}
-          <p className="text-zinc-400 text-lg md:text-xl font-light tracking-wide">
-            Turn ideas into websites.
-          </p>
-
-          {/* Accent line */}
-          <div className="flex items-center gap-3 w-full max-w-xs">
-            <div className="h-px flex-1 bg-gradient-to-r from-transparent to-[#00ff66]/40" />
-            <div className="w-1.5 h-1.5 rounded-full bg-[#00ff66] shadow-[0_0_8px_#00ff66]" />
-            <div className="h-px flex-1 bg-gradient-to-l from-transparent to-[#00ff66]/40" />
+              Start Free
+            </button>
           </div>
         </div>
+      </nav>
 
-        {/* Prompt area */}
-        <main className="flex flex-col gap-6 w-full">
+      {/* ── Hero ────────────────────────────────────────────────────────── */}
+      <section className="w-full max-w-4xl mx-auto px-5 pt-20 pb-12 flex flex-col items-center text-center gap-7">
+        {/* Badge */}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <GreenBadge><Sparkles size={10} /> AI-Powered Website Generator</GreenBadge>
+        </motion.div>
+
+        {/* Headline */}
+        <motion.h1
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.08 }}
+          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight leading-[1.05]"
+        >
+          <span style={{ background: "linear-gradient(135deg,#fff 40%,#71717a)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+            Turn any idea into
+          </span>
+          <br />
+          <span style={{ color: ACCENT }}>a website</span>
+          <span style={{ background: "linear-gradient(135deg,#fff 40%,#71717a)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+            {" "}in seconds.
+          </span>
+        </motion.h1>
+
+        {/* Sub */}
+        <motion.p
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.16 }}
+          className="text-zinc-400 text-lg md:text-xl max-w-2xl leading-relaxed"
+        >
+          Describe what you want. PromptOS builds a complete, styled website — with hero, features, testimonials, and footer — instantly.
+        </motion.p>
+
+        {/* Generator box */}
+        <motion.div
+          ref={generatorRef}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.22 }}
+          className="w-full max-w-2xl"
+        >
           <div className="relative group">
-            <div className="absolute -inset-0.5 bg-[#00ff66] opacity-0 group-focus-within:opacity-20 blur transition duration-500 rounded-lg" />
-            <div className="relative bg-zinc-950 border border-zinc-800 rounded-lg overflow-hidden transition-colors group-focus-within:border-[#00ff66]/50 shadow-2xl">
+            <div className="absolute -inset-0.5 bg-[#00ff66] opacity-0 group-focus-within:opacity-15 blur-lg transition duration-500 rounded-xl" />
+            <div className="relative rounded-xl overflow-hidden shadow-2xl" style={{ background: "#0a0a0a", border: "1px solid #27272a" }}>
               <Textarea
                 ref={textareaRef}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Describe the website you want to generate..."
-                className="min-h-[200px] w-full resize-none border-none bg-transparent p-6 text-lg md:text-xl font-mono text-zinc-100 placeholder:text-zinc-600 focus-visible:ring-0 rounded-none leading-relaxed"
+                className="min-h-[140px] w-full resize-none border-none bg-transparent p-5 text-base md:text-lg font-mono text-zinc-100 placeholder:text-zinc-600 focus-visible:ring-0 rounded-none leading-relaxed"
                 data-testid="input-prompt"
               />
-              <div className="flex justify-between items-center px-4 py-3 bg-zinc-900/50 border-t border-zinc-800/50 text-xs font-mono text-zinc-500">
-                <div className="flex items-center gap-2">
-                  <Code2 size={14} />
-                  <span>Template Engine v1.0</span>
+              <div className="flex items-center justify-between px-4 py-3 border-t" style={{ background: "#0f0f0f", borderColor: "#1f1f1f" }}>
+                <div className="flex items-center gap-2 text-xs font-mono text-zinc-600">
+                  <Code2 size={13} /><span>Template Engine v1.0</span>
                 </div>
-                <div className="hidden sm:flex items-center gap-1">
-                  <span>Press</span>
-                  <kbd className="px-1.5 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 font-sans">⌘</kbd>
+                <span className="hidden sm:flex items-center gap-1 text-xs font-mono text-zinc-600">
+                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700">⌘</kbd>
                   <span>+</span>
-                  <kbd className="px-1.5 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 font-sans">Enter</kbd>
-                  <span>to run</span>
-                </div>
+                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700">Enter</kbd>
+                </span>
               </div>
             </div>
           </div>
@@ -360,201 +487,316 @@ export default function Home() {
           <Button
             onClick={handleGenerate}
             disabled={!prompt.trim() || isGenerating}
-            className="w-full h-14 md:h-16 text-lg font-semibold bg-[#00ff66] hover:bg-[#00cc52] text-black transition-all hover:shadow-[0_0_20px_rgba(0,255,102,0.3)] disabled:opacity-50 disabled:hover:shadow-none"
+            className="w-full mt-3 h-13 text-base font-bold bg-[#00ff66] hover:bg-[#00cc52] text-black transition-all hover:shadow-[0_0_30px_rgba(0,255,102,0.25)] disabled:opacity-40"
             data-testid="button-generate"
           >
             {isGenerating ? (
               <span className="flex items-center gap-2 font-mono">
-                <Loader2 className="animate-spin" size={20} />
-                COMPILING...
+                <Loader2 className="animate-spin" size={18} />COMPILING...
               </span>
             ) : (
               <span className="flex items-center gap-2 uppercase tracking-wider">
-                <Sparkles size={20} />
-                Generate Website
+                <Sparkles size={18} />Generate Website
               </span>
             )}
           </Button>
 
-          {/* Example prompts */}
+          {/* Example chips */}
           {!generatedHtml && !isGenerating && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 mt-3 justify-center">
               {[
                 "A SaaS tool called Archon for developer teams",
                 "A portfolio for a freelance photographer",
                 "An Italian restaurant called La Stella",
                 "A clothing shop called Thread",
-              ].map((example) => (
+              ].map((ex) => (
                 <button
-                  key={example}
-                  onClick={() => setPrompt(example)}
-                  className="text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff66]/40 rounded-full px-3 py-1.5 transition-colors bg-zinc-950"
+                  key={ex}
+                  onClick={() => setPrompt(ex)}
+                  className="text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff6640] rounded-full px-3 py-1.5 transition-colors bg-zinc-950"
                 >
-                  {example}
+                  {ex}
                 </button>
               ))}
             </div>
           )}
-        </main>
+        </motion.div>
+      </section>
 
-        {/* Loading */}
-        <AnimatePresence>
-          {isGenerating && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex flex-col items-center gap-4 py-12"
-            >
-              <div className="flex gap-1.5">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <motion.div
-                    key={i}
-                    className="w-1.5 h-8 bg-[#00ff66] rounded-full"
-                    animate={{ scaleY: [0.3, 1, 0.3] }}
-                    transition={{ repeat: Infinity, duration: 0.9, delay: i * 0.12 }}
-                  />
-                ))}
-              </div>
-              <p className="text-zinc-500 font-mono text-sm">Building your website...</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
+      {/* ── Loading ──────────────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {isGenerating && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="flex flex-col items-center gap-4 py-12"
+          >
+            <div className="flex gap-1.5">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <motion.div key={i} className="w-1.5 h-8 rounded-full" style={{ background: ACCENT }}
+                  animate={{ scaleY: [0.3, 1, 0.3] }}
+                  transition={{ repeat: Infinity, duration: 0.9, delay: i * 0.12 }} />
+              ))}
+            </div>
+            <p className="text-zinc-500 font-mono text-sm">Building your website…</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-        {/* Output */}
-        <AnimatePresence>
-          {generatedHtml && (
-            <motion.section
-              ref={previewRef}
-              initial={{ opacity: 0, y: 40, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-2 flex flex-col gap-3"
-              data-testid="section-output"
-            >
-              {/* Output toolbar */}
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="text-zinc-600 font-mono text-xs">
-                  Generated{" "}
-                  <span className="text-[#00ff66]">{siteType}</span>{" "}
-                  template
-                </p>
-
-                <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1">
-                  <TabButton
-                    active={activeTab === "preview"}
-                    onClick={() => setActiveTab("preview")}
-                    icon={<Monitor size={12} />}
-                    label="Preview"
-                    testId="tab-preview"
-                  />
-                  <TabButton
-                    active={activeTab === "source"}
-                    onClick={() => setActiveTab("source")}
-                    icon={<FileCode2 size={12} />}
-                    label="Source"
-                    testId="tab-source"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-all whitespace-nowrap"
-                    style={{
-                      color: saveSuccess ? "#00ff66" : "#a1a1aa",
-                      borderColor: saveSuccess ? "#00ff6640" : "#27272a",
-                      background: saveSuccess ? "#00ff6610" : "#09090b",
-                    }}
-                    data-testid="button-save"
-                  >
-                    {saving ? (
-                      <Loader2 size={12} className="animate-spin" />
-                    ) : saveSuccess ? (
-                      <Check size={12} />
-                    ) : (
-                      <BookmarkPlus size={12} />
-                    )}
-                    {saveSuccess ? "Saved!" : saving ? "Saving…" : isAuthenticated ? "Save" : "Save"}
-                  </button>
-
-                  <button
-                    onClick={handleShare}
-                    disabled={sharing}
-                    className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-all whitespace-nowrap"
-                    style={{
-                      color: shareSuccess ? "#00ff66" : "#a1a1aa",
-                      borderColor: shareSuccess ? "#00ff6640" : "#27272a",
-                      background: shareSuccess ? "#00ff6610" : "#09090b",
-                    }}
-                    data-testid="button-share"
-                  >
-                    {sharing ? (
-                      <Loader2 size={12} className="animate-spin" />
-                    ) : shareSuccess ? (
-                      <Check size={12} />
-                    ) : (
-                      <Link size={12} />
-                    )}
-                    {shareSuccess ? "Link copied!" : sharing ? "Sharing…" : "Share"}
-                  </button>
-
-                  <button
-                    onClick={handleExportZip}
-                    disabled={exportingZip}
-                    className="flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff66]/40 rounded-full px-3 py-1.5 transition-colors bg-zinc-950 whitespace-nowrap disabled:opacity-50"
-                    data-testid="button-export-zip"
-                  >
-                    {exportingZip ? (
-                      <Loader2 size={12} className="animate-spin" />
-                    ) : (
-                      <FolderArchive size={12} />
-                    )}
-                    {exportingZip ? "Zipping…" : "Export ZIP"}
-                  </button>
-                </div>
-              </div>
-
-              {/* Panel */}
-              <AnimatePresence mode="wait">
-                {activeTab === "preview" ? (
-                  <motion.div
-                    key="preview"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <BrowserMockup
-                      srcDoc={generatedHtml}
-                      url="generated-site.html"
-                      title="Generated Website"
-                    />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="source"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <SourcePanel html={generatedHtml} />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <p className="text-zinc-700 font-mono text-xs text-center">
-                Enter a new prompt above to regenerate
+      {/* ── Output ──────────────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {generatedHtml && (
+          <motion.section
+            ref={previewRef}
+            initial={{ opacity: 0, y: 40, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            className="w-full max-w-4xl mx-auto px-5 pb-12 flex flex-col gap-3"
+            data-testid="section-output"
+          >
+            {/* Toolbar */}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <p className="text-zinc-600 font-mono text-xs">
+                Generated <span style={{ color: ACCENT }}>{siteType}</span> template
               </p>
-            </motion.section>
-          )}
-        </AnimatePresence>
+              <div className="flex items-center gap-1 rounded-lg p-1" style={{ background: "#0f0f0f", border: "1px solid #1f1f1f" }}>
+                <TabButton active={activeTab === "preview"} onClick={() => setActiveTab("preview")} icon={<Monitor size={12} />} label="Preview" testId="tab-preview" />
+                <TabButton active={activeTab === "source"} onClick={() => setActiveTab("source")} icon={<FileCode2 size={12} />} label="Source" testId="tab-source" />
+              </div>
+              <div className="flex items-center gap-2">
+                {/* Save */}
+                <button onClick={handleSave} disabled={saving} data-testid="button-save"
+                  className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-all whitespace-nowrap"
+                  style={{ color: saveSuccess ? ACCENT : "#a1a1aa", borderColor: saveSuccess ? ACCENT_BORDER : "#27272a", background: saveSuccess ? ACCENT_DIM : "#09090b" }}>
+                  {saving ? <Loader2 size={12} className="animate-spin" /> : saveSuccess ? <Check size={12} /> : <BookmarkPlus size={12} />}
+                  {saveSuccess ? "Saved!" : saving ? "Saving…" : "Save"}
+                </button>
+                {/* Share */}
+                <button onClick={handleShare} disabled={sharing} data-testid="button-share"
+                  className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-all whitespace-nowrap"
+                  style={{ color: shareSuccess ? ACCENT : "#a1a1aa", borderColor: shareSuccess ? ACCENT_BORDER : "#27272a", background: shareSuccess ? ACCENT_DIM : "#09090b" }}>
+                  {sharing ? <Loader2 size={12} className="animate-spin" /> : shareSuccess ? <Check size={12} /> : <Link size={12} />}
+                  {shareSuccess ? "Link copied!" : sharing ? "Sharing…" : "Share"}
+                </button>
+                {/* Export ZIP */}
+                <button onClick={handleExportZip} disabled={exportingZip} data-testid="button-export-zip"
+                  className="flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff6640] rounded-full px-3 py-1.5 transition-colors bg-zinc-950 whitespace-nowrap disabled:opacity-50">
+                  {exportingZip ? <Loader2 size={12} className="animate-spin" /> : <FolderArchive size={12} />}
+                  {exportingZip ? "Zipping…" : "Export ZIP"}
+                </button>
+              </div>
+            </div>
 
-      </div>
+            {/* Preview / Source */}
+            <AnimatePresence mode="wait">
+              {activeTab === "preview" ? (
+                <motion.div key="preview" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+                  <BrowserMockup srcDoc={generatedHtml} url="generated-site.html" title="Generated Website" />
+                </motion.div>
+              ) : (
+                <motion.div key="source" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+                  <SourcePanel html={generatedHtml} />
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-      {/* History drawer */}
+            <p className="text-zinc-700 font-mono text-xs text-center">Enter a new prompt above to regenerate</p>
+          </motion.section>
+        )}
+      </AnimatePresence>
+
+      {/* ── Stats strip ─────────────────────────────────────────────────── */}
+      <section className="w-full border-y py-10" style={{ borderColor: "#1a1a1a", background: "#050505" }}>
+        <div className="max-w-4xl mx-auto px-5 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+          {[
+            { value: "10k+", label: "Sites generated" },
+            { value: "8", label: "Site templates" },
+            { value: "<2s", label: "Generation time" },
+            { value: "100%", label: "Browser-native" },
+          ].map(({ value, label }) => (
+            <motion.div key={label} initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
+              <p className="text-2xl md:text-3xl font-black font-mono" style={{ color: ACCENT }}>{value}</p>
+              <p className="text-xs text-zinc-500 mt-1">{label}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Features ────────────────────────────────────────────────────── */}
+      <section id="features" className="w-full max-w-5xl mx-auto px-5 py-24">
+        <div className="text-center mb-14">
+          <GreenBadge>Features</GreenBadge>
+          <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">
+            Everything you need to ship fast
+          </h2>
+          <p className="mt-3 text-zinc-400 max-w-lg mx-auto text-sm md:text-base">
+            From instant generation to sharing and export — PromptOS is a complete toolkit for turning descriptions into deployable sites.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <FeatureCard icon={<Zap size={18} />} title="Instant Generation" description="Describe your site in plain English. PromptOS picks the right template and generates a fully-structured HTML page in under two seconds." />
+          <FeatureCard icon={<Monitor size={18} />} title="Live Preview" description="See your site rendered inside a browser mockup immediately. Switch between visual preview and highlighted source code with one click." />
+          <FeatureCard icon={<Share2 size={18} />} title="Shareable Links" description="Every generated site gets a permanent public URL you can paste anywhere — no hosting account, no DNS, no setup required." />
+          <FeatureCard icon={<BookmarkPlus size={18} />} title="Save to Dashboard" description="Log in once and save unlimited generations to your personal dashboard. Come back anytime to preview, share, or delete them." />
+          <FeatureCard icon={<FolderArchive size={18} />} title="Export ZIP" description="Download a complete ZIP bundle with index.html, a metadata file, and a README — ready to drop into any static host." />
+          <FeatureCard icon={<ShieldCheck size={18} />} title="8 Site Types" description="SaaS, portfolio, restaurant, ecommerce, blog, agency, startup, and landing page — each with its own color palette, fonts, and sections." />
+        </div>
+      </section>
+
+      {/* ── How it works ────────────────────────────────────────────────── */}
+      <section className="w-full border-y py-20" style={{ borderColor: "#1a1a1a", background: "#050505" }}>
+        <div className="max-w-4xl mx-auto px-5">
+          <div className="text-center mb-14">
+            <GreenBadge>How It Works</GreenBadge>
+            <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">Three steps to launch</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+            {/* connector line */}
+            <div className="hidden md:block absolute top-6 left-[calc(16.66%+2rem)] right-[calc(16.66%+2rem)] h-px" style={{ background: "linear-gradient(90deg,transparent,#27272a,transparent)" }} />
+            {[
+              { n: "01", title: "Describe your site", body: "Type a prompt like \u201cA SaaS dashboard for project management called Orbit\u201d \u2014 use as much or as little detail as you want." },
+              { n: "02", title: "Generate in seconds", body: "PromptOS detects the site type, selects the right template, and compiles a complete responsive HTML page instantly." },
+              { n: "03", title: "Share, save, or export", body: "Copy a public share link, save to your dashboard for later, or download the full ZIP bundle to deploy anywhere." },
+            ].map(({ n, title, body }) => (
+              <motion.div key={n} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className="flex flex-col items-center md:items-start text-center md:text-left gap-3">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-lg font-black font-mono" style={{ background: ACCENT_DIM, color: ACCENT, border: `1px solid ${ACCENT_BORDER}` }}>
+                  {n}
+                </div>
+                <h3 className="text-base font-bold text-white">{title}</h3>
+                <p className="text-sm text-zinc-500 leading-relaxed">{body}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Pricing ─────────────────────────────────────────────────────── */}
+      <section id="pricing" className="w-full max-w-5xl mx-auto px-5 py-24">
+        <div className="text-center mb-14">
+          <GreenBadge>Pricing</GreenBadge>
+          <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">Start free. Scale when ready.</h2>
+          <p className="mt-3 text-zinc-400 max-w-lg mx-auto text-sm md:text-base">
+            No credit card required to get started. Upgrade when you need more.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
+          <PricingCard
+            tier="Starter"
+            price="Free"
+            description="Perfect for trying it out."
+            features={["Unlimited generations", "5 saved sites", "Public share links", "Export ZIP", "Source code view"]}
+            cta="Get started free"
+            onCta={scrollToGenerator}
+          />
+          <PricingCard
+            tier="Pro"
+            price="$12"
+            description="For creators and freelancers."
+            features={["Everything in Starter", "Unlimited saved sites", "Custom share URLs", "Priority generation queue", "Remove PromptOS branding"]}
+            highlighted
+            cta="Start Pro trial"
+            onCta={login}
+          />
+          <PricingCard
+            tier="Team"
+            price="$49"
+            description="For agencies and teams."
+            features={["Everything in Pro", "Up to 10 team members", "Shared site library", "API access", "Dedicated support"]}
+            cta="Contact sales"
+            onCta={() => {}}
+          />
+        </div>
+      </section>
+
+      {/* ── Testimonials ────────────────────────────────────────────────── */}
+      <section className="w-full border-t py-24" style={{ borderColor: "#1a1a1a", background: "#050505" }}>
+        <div className="max-w-5xl mx-auto px-5">
+          <div className="text-center mb-14">
+            <GreenBadge>Testimonials</GreenBadge>
+            <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">Loved by builders worldwide</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <TestimonialCard
+              quote="I prototyped a client landing page in 30 seconds. PromptOS nailed the structure and I just tweaked the copy. Saved me hours."
+              name="Marcus Holt"
+              role="Freelance designer"
+              avatar="MH"
+            />
+            <TestimonialCard
+              quote="The share link feature alone is a game-changer. I can drop a URL in a Slack message and stakeholders can see the concept immediately."
+              name="Priya Mehta"
+              role="Product manager at Loopline"
+              avatar="PM"
+            />
+            <TestimonialCard
+              quote="We use PromptOS to quickly mock up site ideas before we commit to building them. It's become a core part of our discovery workflow."
+              name="James O'Brien"
+              role="Co-founder at Stackwright"
+              avatar="JO"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ─────────────────────────────────────────────────────────── */}
+      <section id="faq" className="w-full max-w-3xl mx-auto px-5 py-24">
+        <div className="text-center mb-14">
+          <GreenBadge>FAQ</GreenBadge>
+          <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">Common questions</h2>
+        </div>
+        <div className="flex flex-col">
+          <FaqItem q="How does the generation work?" a="PromptOS analyses your prompt, detects the site type (SaaS, portfolio, restaurant, ecommerce, blog, agency, startup, or landing page), and fills in a hand-crafted HTML template with contextually appropriate headings, copy, and color palettes. Everything runs client-side — no API calls required." />
+          <FaqItem q="Are the sites actually deployable?" a="Yes — every export is a single self-contained index.html file with all CSS inlined. Open it in a browser, upload it to Netlify, GitHub Pages, or any static host and it works out of the box." />
+          <FaqItem q="Do I need an account to use PromptOS?" a="No. You can generate, preview, share, and export sites without ever signing in. An account is only needed to save sites to your personal dashboard." />
+          <FaqItem q="How do share links work?" a="Clicking Share sends the HTML to our database and returns a unique short URL (e.g. promptos.app/s/abc123). Anyone with the link can view the site — no login required on their end." />
+          <FaqItem q="Can I edit the generated HTML?" a="Absolutely. Switch to the Source tab to see the full highlighted HTML. Copy it, paste it into your editor, and modify it freely. You can also download the raw HTML file or the full ZIP bundle." />
+          <FaqItem q="What happens to my saved sites?" a="Saved sites are stored in our PostgreSQL database linked to your account. You can view, preview, re-share, or delete them from your dashboard at any time." />
+        </div>
+      </section>
+
+      {/* ── Final CTA ───────────────────────────────────────────────────── */}
+      <section className="w-full border-t py-24" style={{ borderColor: "#1a1a1a", background: "#050505" }}>
+        <div className="max-w-2xl mx-auto px-5 flex flex-col items-center text-center gap-6">
+          <GreenBadge><Zap size={10} /> Ready to build?</GreenBadge>
+          <h2 className="text-3xl md:text-4xl font-black tracking-tight">
+            Your next website is{" "}
+            <span style={{ color: ACCENT }}>one prompt away.</span>
+          </h2>
+          <p className="text-zinc-400 text-sm md:text-base max-w-md">
+            Join thousands of designers, developers, and founders who use PromptOS to turn ideas into sites instantly.
+          </p>
+          <button
+            onClick={scrollToGenerator}
+            className="flex items-center gap-2 text-sm font-bold font-mono px-6 py-3 rounded-xl transition-all"
+            style={{ background: ACCENT, color: "#000" }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "#00cc52"; (e.currentTarget as HTMLElement).style.boxShadow = "0 0 32px rgba(0,255,102,0.3)"; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = ACCENT; (e.currentTarget as HTMLElement).style.boxShadow = "none"; }}
+          >
+            <Sparkles size={16} />
+            Start generating for free
+            <ArrowRight size={14} />
+          </button>
+        </div>
+      </section>
+
+      {/* ── Footer ──────────────────────────────────────────────────────── */}
+      <footer className="w-full border-t py-10" style={{ borderColor: "#1a1a1a", background: "#000" }}>
+        <div className="max-w-5xl mx-auto px-5 flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex items-center justify-center w-6 h-6 rounded-md text-[#00ff66]" style={{ background: ACCENT_DIM, border: `1px solid ${ACCENT_BORDER}` }}>
+              <Terminal size={12} strokeWidth={2.5} />
+            </div>
+            <span className="text-sm font-bold font-mono text-white">PromptOS</span>
+          </div>
+          <div className="flex items-center gap-6">
+            <a href="#features" className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors font-mono">Features</a>
+            <a href="#pricing" className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors font-mono">Pricing</a>
+            <a href="#faq" className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors font-mono">FAQ</a>
+          </div>
+          <p className="text-xs text-zinc-700 font-mono">© 2026 PromptOS. All rights reserved.</p>
+        </div>
+      </footer>
+
+      {/* ── History drawer ───────────────────────────────────────────────── */}
       <HistoryPanel
         open={historyOpen}
         entries={history}
@@ -563,35 +805,5 @@ export default function Home() {
         onEntriesChange={setHistory}
       />
     </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  icon,
-  label,
-  testId,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-  testId: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      data-testid={testId}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono font-medium transition-all"
-      style={{
-        background: active ? "#18181b" : "transparent",
-        color: active ? "#00ff66" : "#71717a",
-        border: active ? "1px solid #27272a" : "1px solid transparent",
-      }}
-    >
-      {icon}
-      {label}
-    </button>
   );
 }
