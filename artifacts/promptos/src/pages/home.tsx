@@ -94,10 +94,10 @@ export default function Home() {
         {/* Header */}
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded bg-[#00ff66]/10 text-[#00ff66] border border-[#00ff66]/20">
-              <Terminal size={20} strokeWidth={2.5} />
+            <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-[#00ff66]/10 text-[#00ff66] border border-[#00ff66]/20">
+              <Terminal size={18} strokeWidth={2.5} />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">PromptOS</h1>
+            <span className="text-lg font-bold tracking-tight text-white font-mono">PromptOS</span>
           </div>
 
           {/* History button */}
@@ -135,6 +135,39 @@ export default function Home() {
             )}
           </button>
         </header>
+
+        {/* Hero */}
+        <div className="flex flex-col items-center text-center gap-4 pt-4">
+          {/* Logo mark */}
+          <div className="flex items-center gap-3 mb-1">
+            <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-[#00ff66]/10 border border-[#00ff66]/25 text-[#00ff66]">
+              <Terminal size={24} strokeWidth={2} />
+            </div>
+            <span
+              className="text-5xl md:text-6xl font-black tracking-tight font-mono"
+              style={{
+                background: "linear-gradient(135deg, #ffffff 30%, #a3a3a3 100%)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+              }}
+            >
+              PromptOS
+            </span>
+          </div>
+
+          {/* Subtitle */}
+          <p className="text-zinc-400 text-lg md:text-xl font-light tracking-wide">
+            Turn ideas into websites.
+          </p>
+
+          {/* Accent line */}
+          <div className="flex items-center gap-3 w-full max-w-xs">
+            <div className="h-px flex-1 bg-gradient-to-r from-transparent to-[#00ff66]/40" />
+            <div className="w-1.5 h-1.5 rounded-full bg-[#00ff66] shadow-[0_0_8px_#00ff66]" />
+            <div className="h-px flex-1 bg-gradient-to-l from-transparent to-[#00ff66]/40" />
+          </div>
+        </div>
 
         {/* Prompt area */}
         <main className="flex flex-col gap-6 w-full">
