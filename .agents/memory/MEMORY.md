@@ -1,0 +1,1 @@
+- [Orval codegen duplicate fix](orval-codegen-duplicate.md) — orval regenerates api-zod/src/index.ts; patch it post-generation in the codegen script.

@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
+import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2, Clock, Link, Check } from "lucide-react";
+import { Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2, Clock, Link, Check, BookmarkPlus, User } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
 import BrowserMockup from "@/components/browser-mockup";
 import SourcePanel from "@/components/source-panel";
 import HistoryPanel from "@/components/history-panel";
@@ -12,6 +14,8 @@ import { loadHistory, saveToHistory, type HistoryEntry } from "@/lib/history";
 type OutputTab = "preview" | "source";
 
 export default function Home() {
+  const { isAuthenticated, login } = useAuth();
+  const [, setLocation] = useLocation();
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedHtml, setGeneratedHtml] = useState<string | null>(null);
@@ -21,6 +25,8 @@ export default function Home() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [sharing, setSharing] = useState(false);
   const [shareSuccess, setShareSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -85,6 +91,27 @@ export default function Home() {
     URL.revokeObjectURL(url);
   };
 
+  const handleSave = async () => {
+    if (!generatedHtml || saving) return;
+    if (!isAuthenticated) { login(); return; }
+    setSaving(true);
+    try {
+      const res = await fetch("/api/sites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ html: generatedHtml, prompt, siteType }),
+      });
+      if (!res.ok) throw new Error("Failed to save");
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (err) {
+      console.error("Save failed:", err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleShare = async () => {
     if (!generatedHtml || sharing) return;
     setSharing(true);
@@ -124,6 +151,48 @@ export default function Home() {
             <span className="text-lg font-bold tracking-tight text-white font-mono">PromptOS</span>
           </div>
 
+          {/* Nav right: auth + history */}
+          <div className="flex items-center gap-2">
+            {isAuthenticated ? (
+              <button
+                onClick={() => setLocation("/dashboard")}
+                className="flex items-center gap-1.5 text-xs font-mono px-3 py-2 rounded-lg border transition-all"
+                style={{ color: "#a1a1aa", borderColor: "#27272a", background: "transparent" }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.color = "#00ff66";
+                  (e.currentTarget as HTMLElement).style.borderColor = "#00ff6640";
+                  (e.currentTarget as HTMLElement).style.background = "#00ff6608";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.color = "#a1a1aa";
+                  (e.currentTarget as HTMLElement).style.borderColor = "#27272a";
+                  (e.currentTarget as HTMLElement).style.background = "transparent";
+                }}
+              >
+                <User size={12} />
+                <span>Dashboard</span>
+              </button>
+            ) : (
+              <button
+                onClick={login}
+                className="flex items-center gap-1.5 text-xs font-mono px-3 py-2 rounded-lg border transition-all"
+                style={{ color: "#a1a1aa", borderColor: "#27272a", background: "transparent" }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.color = "#00ff66";
+                  (e.currentTarget as HTMLElement).style.borderColor = "#00ff6640";
+                  (e.currentTarget as HTMLElement).style.background = "#00ff6608";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.color = "#a1a1aa";
+                  (e.currentTarget as HTMLElement).style.borderColor = "#27272a";
+                  (e.currentTarget as HTMLElement).style.background = "transparent";
+                }}
+              >
+                <User size={12} />
+                <span>Log in</span>
+              </button>
+            )}
+
           {/* History button */}
           <button
             onClick={() => setHistoryOpen(true)}
@@ -158,6 +227,7 @@ export default function Home() {
               </span>
             )}
           </button>
+          </div>
         </header>
 
         {/* Hero */}
@@ -324,6 +394,27 @@ export default function Home() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-all whitespace-nowrap"
+                    style={{
+                      color: saveSuccess ? "#00ff66" : "#a1a1aa",
+                      borderColor: saveSuccess ? "#00ff6640" : "#27272a",
+                      background: saveSuccess ? "#00ff6610" : "#09090b",
+                    }}
+                    data-testid="button-save"
+                  >
+                    {saving ? (
+                      <Loader2 size={12} className="animate-spin" />
+                    ) : saveSuccess ? (
+                      <Check size={12} />
+                    ) : (
+                      <BookmarkPlus size={12} />
+                    )}
+                    {saveSuccess ? "Saved!" : saving ? "Saving…" : isAuthenticated ? "Save" : "Save"}
+                  </button>
+
                   <button
                     onClick={handleShare}
                     disabled={sharing}
