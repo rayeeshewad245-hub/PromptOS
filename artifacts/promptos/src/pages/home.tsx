@@ -388,6 +388,13 @@ export default function Home() {
               onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-3)"; }}>
               Templates
             </button>
+            <button onClick={() => setLocation("/agent")}
+              className="flex items-center gap-1.5 text-sm font-mono transition-all"
+              style={{ color: "var(--pg-accent)", fontWeight: 600 }}
+              onMouseEnter={(e) => { e.currentTarget.style.textShadow = "0 0 12px var(--pg-accent-glow)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.textShadow = "none"; }}>
+              <Zap size={13} />Agent
+            </button>
             <NavLink href="#pricing">Pricing</NavLink>
             <NavLink href="#faq">FAQ</NavLink>
           </div>
