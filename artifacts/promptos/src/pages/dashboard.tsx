@@ -9,7 +9,9 @@ import {
   LayoutGrid, List, SlidersHorizontal, ChevronDown, Plus, Monitor,
   FileCode2, Star, Copy, Settings, User, Clock, BarChart3,
   Sun, Moon, Shield, Download, ChevronRight, Layers2, Wand2, ImageIcon,
+  TrendingUp, HardDrive,
 } from "lucide-react";
+import { SkeletonCard, SkeletonBlock } from "@/components/skeleton";
 import BrowserMockup from "@/components/browser-mockup";
 import SourcePanel from "@/components/source-panel";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -68,6 +70,17 @@ function loadFavorites(): Set<string> {
 
 function saveFavorites(ids: Set<string>) {
   try { localStorage.setItem(FAV_KEY, JSON.stringify([...ids])); } catch {}
+}
+
+function getRelativeDate(dateStr: string): string {
+  const diffMs = Date.now() - new Date(dateStr).getTime();
+  const mins  = Math.floor(diffMs / 60000);
+  const hours = Math.floor(diffMs / 3600000);
+  const days  = Math.floor(diffMs / 86400000);
+  if (mins < 2)   return "just now";
+  if (mins < 60)  return `${mins}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  return `${days}d ago`;
 }
 
 function getTypeMeta(type: string) {
@@ -145,6 +158,35 @@ function DeleteBtn({ onClick, loading }: { onClick: () => void; loading: boolean
       {loading ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}
       {confirming && "Confirm?"}
     </button>
+  );
+}
+
+/* ─── Toast Notification ─────────────────────────────────────────────────── */
+
+function ToastNotification({ message, visible, onHide }: { message: string; visible: boolean; onHide: () => void }) {
+  useEffect(() => {
+    if (!visible) return;
+    const t = setTimeout(onHide, 3000);
+    return () => clearTimeout(t);
+  }, [visible, onHide]);
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          initial={{ opacity: 0, y: 20, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 20, scale: 0.96 }}
+          transition={{ type: "spring", stiffness: 320, damping: 26 }}
+          className="fixed bottom-20 md:bottom-6 z-[9998] flex items-center gap-3 px-4 py-3 rounded-2xl shadow-2xl"
+          style={{ left: "50%", transform: "translateX(-50%)", background: "var(--pg-surface)", border: "1px solid var(--pg-accent-border)", minWidth: 220, whiteSpace: "nowrap" }}>
+          <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+            style={{ background: "var(--pg-accent-dim)", border: "1px solid var(--pg-accent-border)" }}>
+            <Check size={13} style={{ color: "var(--pg-accent)" }} />
+          </div>
+          <span className="text-sm font-mono font-medium" style={{ color: "var(--pg-text)" }}>{message}</span>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -517,19 +559,157 @@ function SiteRow({ site, isActive, isFavorite, onPreview, onEdit, onDelete, onFa
   );
 }
 
+/* ─── Analytics Strip ────────────────────────────────────────────────────── */
+
+function AnalyticsStrip({ sites, favoriteIds, loading }: { sites: SavedSite[]; favoriteIds: Set<string>; loading: boolean }) {
+  const cutoff   = Date.now() - 7 * 24 * 3600 * 1000;
+  const thisWeek = sites.filter(s => new Date(s.createdAt).getTime() > cutoff).length;
+  const storageKB = Math.round(sites.reduce((sum, s) => sum + s.html.length, 0) / 1024);
+
+  const stats = [
+    { label: "Total Projects", value: String(sites.length),    icon: Layers2,    color: "var(--pg-accent)" },
+    { label: "Storage Used",   value: `${storageKB} KB`,       icon: HardDrive,  color: "#7dd3fc" },
+    { label: "This Week",      value: String(thisWeek),         icon: TrendingUp, color: "#4ade80" },
+    { label: "Favorites",      value: String(favoriteIds.size), icon: Star,       color: "#f59e0b" },
+  ];
+
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      {stats.map(({ label, value, icon: Icon, color }) => (
+        <div key={label} className="relative rounded-xl p-4 flex flex-col gap-1 overflow-hidden"
+          style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border)" }}>
+          <div className="absolute top-0 inset-x-0 h-px"
+            style={{ background: `linear-gradient(90deg, transparent 0%, ${color}99 50%, transparent 100%)` }} />
+          <div className="flex items-center gap-2 mb-1">
+            <Icon size={13} style={{ color }} />
+            <span className="text-[10px] font-mono uppercase tracking-wider" style={{ color: "var(--pg-text-4)" }}>{label}</span>
+          </div>
+          {loading
+            ? <SkeletonBlock height={28} style={{ width: "55%", borderRadius: 6 }} />
+            : <p className="text-2xl font-black font-mono leading-none" style={{ color: "var(--pg-text)" }}>{value}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ─── Quick Actions ──────────────────────────────────────────────────────── */
+
+function QuickActions() {
+  const [, setLocation] = useLocation();
+  const actions = [
+    { icon: Plus,      label: "New Website",   path: "/",          primary: true },
+    { icon: Layers2,   label: "From Template", path: "/templates", primary: false },
+    { icon: Wand2,     label: "Wizard",        path: "/wizard",    primary: false },
+    { icon: ImageIcon, label: "Media Library", path: "/media",     primary: false },
+  ];
+  return (
+    <div className="flex items-center gap-2 overflow-x-auto mb-5 -mx-1 px-1 pb-0.5" style={{ scrollbarWidth: "none" }}>
+      {actions.map(({ icon: Icon, label, path, primary }) => (
+        <button key={path} onClick={() => setLocation(path)}
+          className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold font-mono whitespace-nowrap transition-all shrink-0"
+          style={{
+            background: primary ? "var(--pg-accent)" : "var(--pg-surface-2)",
+            color: primary ? "#000" : "var(--pg-text-2)",
+            border: primary ? "1px solid transparent" : "1px solid var(--pg-border)",
+          }}
+          onMouseEnter={e => {
+            if (primary) { e.currentTarget.style.background = "var(--pg-accent-hover)"; }
+            else { e.currentTarget.style.borderColor = "var(--pg-accent-border)"; e.currentTarget.style.color = "var(--pg-accent)"; e.currentTarget.style.boxShadow = "0 0 0 3px var(--pg-accent-dim)"; }
+          }}
+          onMouseLeave={e => {
+            if (primary) { e.currentTarget.style.background = "var(--pg-accent)"; }
+            else { e.currentTarget.style.borderColor = "var(--pg-border)"; e.currentTarget.style.color = "var(--pg-text-2)"; e.currentTarget.style.boxShadow = "none"; }
+          }}>
+          <Icon size={12} />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ─── Recent Activity Timeline ───────────────────────────────────────────── */
+
+function RecentTimeline({ sites, onPreview, favoriteIds, onFavorite }: {
+  sites: SavedSite[]; onPreview: (s: SavedSite) => void;
+  favoriteIds: Set<string>; onFavorite: (id: string) => void;
+}) {
+  if (sites.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
+        <div className="w-14 h-14 rounded-2xl flex items-center justify-center"
+          style={{ background: "var(--pg-surface-2)", border: "1px solid var(--pg-border)" }}>
+          <Clock size={24} style={{ color: "var(--pg-text-4)" }} />
+        </div>
+        <div>
+          <p className="text-sm font-semibold font-mono" style={{ color: "var(--pg-text-2)" }}>No activity this week</p>
+          <p className="text-xs font-mono mt-1" style={{ color: "var(--pg-text-4)" }}>Sites created in the last 7 days appear here.</p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <motion.div className="relative flex flex-col"
+      variants={{ show: { transition: { staggerChildren: 0.07 } } }}
+      initial="hide" animate="show">
+      <div className="absolute left-[11px] top-3 bottom-3 w-px" style={{ background: "var(--pg-border)" }} />
+      {sites.map((site) => {
+        const meta = getTypeMeta(site.siteType);
+        return (
+          <motion.div key={site.id}
+            variants={{ hide: { opacity: 0, x: -12 }, show: { opacity: 1, x: 0 } }}
+            transition={{ duration: 0.22 }}
+            className="flex items-start gap-4 pb-4">
+            <div className="relative z-10 w-[22px] h-[22px] rounded-full flex items-center justify-center mt-2.5 shrink-0"
+              style={{ background: "var(--pg-bg)", border: `2px solid ${meta.text}` }}>
+              <div className="w-2 h-2 rounded-full" style={{ background: meta.text }} />
+            </div>
+            <div className="flex-1 min-w-0 rounded-xl px-4 py-3 transition-all cursor-pointer"
+              style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border)" }}
+              onClick={() => onPreview(site)}
+              onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = "var(--pg-border-strong)"; el.style.transform = "translateX(2px)"; }}
+              onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = "var(--pg-border)"; el.style.transform = "none"; }}>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <TypeBadge type={site.siteType} />
+                <span className="text-[10px] font-mono shrink-0" style={{ color: "var(--pg-text-4)" }}>
+                  {getRelativeDate(site.createdAt)}
+                </span>
+              </div>
+              <p className="text-xs font-mono line-clamp-2 mb-2" style={{ color: "var(--pg-text-2)" }}>{site.prompt}</p>
+              <div className="flex items-center gap-3">
+                <button className="text-[10px] font-mono font-semibold transition-colors"
+                  style={{ color: "var(--pg-accent)" }}
+                  onClick={e => { e.stopPropagation(); onPreview(site); }}>
+                  View →
+                </button>
+                <button className="ml-auto transition-colors"
+                  style={{ color: favoriteIds.has(site.id) ? "#f59e0b" : "var(--pg-text-4)" }}
+                  onClick={e => { e.stopPropagation(); onFavorite(site.id); }}>
+                  <Star size={11} fill={favoriteIds.has(site.id) ? "#f59e0b" : "none"} />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        );
+      })}
+    </motion.div>
+  );
+}
+
 /* ─── Sites View (shared by Projects / Recent / Favorites) ───────────────── */
 
 function SitesView({
   sites, allSites, title, emptyIcon: EmptyIcon, emptyMessage, onNewSite,
   previewSite, onPreview, onEdit, onDelete, onFavorite, onDuplicate,
-  favoriteIds, deletingId, duplicatingId,
+  favoriteIds, deletingId, duplicatingId, loading = false,
 }: {
   sites: SavedSite[]; allSites: SavedSite[]; title: string;
   emptyIcon: React.ElementType; emptyMessage: string; onNewSite: () => void;
   previewSite: SavedSite | null; onPreview: (s: SavedSite) => void;
   onEdit: (s: SavedSite) => void; onDelete: (id: string) => void;
   onFavorite: (id: string) => void; onDuplicate: (s: SavedSite) => void;
-  favoriteIds: Set<string>; deletingId: string | null; duplicatingId: string | null;
+  favoriteIds: Set<string>; deletingId: string | null; duplicatingId: string | null; loading?: boolean;
 }) {
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
@@ -636,28 +816,67 @@ function SitesView({
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-5">
-        {/* Empty */}
-        {sites.length === 0 && (
+
+        {/* Analytics strip + Quick Actions (Projects only) */}
+        {title === "My Projects" && (
+          <>
+            <AnalyticsStrip sites={allSites} favoriteIds={favoriteIds} loading={loading} />
+            <QuickActions />
+          </>
+        )}
+
+        {/* Skeleton grid while loading */}
+        {loading && title === "My Projects" && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+          </div>
+        )}
+
+        {/* Improved empty state — My Projects */}
+        {!loading && sites.length === 0 && title === "My Projects" && (
+          <div className="flex flex-col items-center justify-center gap-6 py-14 text-center">
+            <div className="relative">
+              <svg width="92" height="92" viewBox="0 0 92 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="46" cy="46" r="46" style={{ fill: "var(--pg-surface)" }} />
+                <circle cx="46" cy="46" r="45.5" style={{ stroke: "var(--pg-border)" }} />
+                <path d="M46 18 C46 18 64 30 64 50 C64 65 46 75 46 75 C46 75 28 65 28 50 C28 30 46 18 46 18Z" style={{ fill: "var(--pg-accent-dim)", stroke: "var(--pg-accent)" }} strokeWidth="1.5"/>
+                <circle cx="46" cy="49" r="7" style={{ fill: "var(--pg-accent)" }} opacity="0.45"/>
+                <path d="M31 58 L23 70 L37 65Z" style={{ fill: "var(--pg-accent)" }} opacity="0.35"/>
+                <path d="M61 58 L69 70 L55 65Z" style={{ fill: "var(--pg-accent)" }} opacity="0.35"/>
+                <circle cx="16" cy="30" r="2.5" style={{ fill: "var(--pg-accent)" }} opacity="0.5"/>
+                <circle cx="76" cy="26" r="2" fill="#60a5fa" opacity="0.7"/>
+                <circle cx="78" cy="60" r="2.5" fill="#f59e0b" opacity="0.55"/>
+                <circle cx="12" cy="62" r="2" fill="#a78bfa" opacity="0.65"/>
+              </svg>
+            </div>
+            <div className="flex flex-col gap-2">
+              <h3 className="text-xl font-black font-mono" style={{ color: "var(--pg-text)" }}>No websites yet</h3>
+              <p className="text-sm font-mono max-w-xs mx-auto leading-relaxed" style={{ color: "var(--pg-text-3)" }}>
+                Describe any website in plain English and PromptOS will generate the full code in seconds.
+              </p>
+            </div>
+            <button onClick={onNewSite}
+              className="flex items-center gap-2 text-sm font-bold font-mono px-6 py-3 rounded-2xl transition-all"
+              style={{ background: "var(--pg-accent)", color: "#000" }}
+              onMouseEnter={e => { e.currentTarget.style.background = "var(--pg-accent-hover)"; e.currentTarget.style.transform = "translateY(-1px)"; e.currentTarget.style.boxShadow = "0 8px 24px var(--pg-accent-glow)"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "var(--pg-accent)"; e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "none"; }}>
+              <Sparkles size={15} />Generate your first site
+            </button>
+          </div>
+        )}
+
+        {/* Empty state — other sections */}
+        {!loading && sites.length === 0 && title !== "My Projects" && (
           <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
             <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: "var(--pg-surface-2)", border: "1px solid var(--pg-border)" }}>
               <EmptyIcon size={24} style={{ color: "var(--pg-text-4)" }} />
             </div>
-            <div>
-              <p className="text-sm font-semibold font-mono" style={{ color: "var(--pg-text-2)" }}>{emptyMessage}</p>
-              {title === "My Projects" && (
-                <button onClick={onNewSite} className="flex items-center gap-2 text-xs font-semibold font-mono px-4 py-2 rounded-xl mt-4 mx-auto transition-all"
-                  style={{ background: "var(--pg-accent)", color: "#000" }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pg-accent-hover)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pg-accent)"; }}>
-                  <Sparkles size={13} />Generate your first site
-                </button>
-              )}
-            </div>
+            <p className="text-sm font-semibold font-mono" style={{ color: "var(--pg-text-2)" }}>{emptyMessage}</p>
           </div>
         )}
 
         {/* No search results */}
-        {sites.length > 0 && filtered.length === 0 && (
+        {!loading && sites.length > 0 && filtered.length === 0 && (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
             <Search size={20} style={{ color: "var(--pg-text-4)" }} />
             <p className="text-sm font-mono" style={{ color: "var(--pg-text-3)" }}>No projects match your search.</p>
@@ -666,7 +885,7 @@ function SitesView({
         )}
 
         {/* Grid */}
-        {viewMode === "grid" && filtered.length > 0 && (
+        {!loading && viewMode === "grid" && filtered.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             <AnimatePresence>
               {filtered.map((s) => (
@@ -680,7 +899,7 @@ function SitesView({
         )}
 
         {/* List */}
-        {viewMode === "list" && filtered.length > 0 && (
+        {!loading && viewMode === "list" && filtered.length > 0 && (
           <div className="flex flex-col gap-0.5">
             <AnimatePresence>
               {filtered.map((s) => (
@@ -1044,6 +1263,9 @@ export default function Dashboard() {
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => loadFavorites());
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState("");
+  const [toastVisible, setToastVisible] = useState(false);
+  const showToast = (msg: string) => { setToastMsg(msg); setToastVisible(true); };
 
   useEffect(() => { document.title = "Dashboard — PromptOS"; }, []);
 
@@ -1075,6 +1297,7 @@ export default function Dashboard() {
       setSites((prev) => prev.filter((s) => s.id !== id));
       if (previewSite?.id === id) setPreviewSite(null);
       if (mobilePreview?.id === id) setMobilePreview(null);
+      showToast("Project deleted");
     } catch (err) { console.error(err); }
     finally { setDeletingId(null); }
   };
@@ -1090,6 +1313,7 @@ export default function Dashboard() {
       const newSite = await res.json() as SavedSite;
       setSites((prev) => [newSite, ...prev]);
       setSection("projects");
+      showToast("Project duplicated");
     } catch { console.error("Duplicate failed"); }
     finally { setDuplicatingId(null); }
   };
@@ -1098,6 +1322,7 @@ export default function Dashboard() {
     setSites((prev) => prev.map((s) => s.id === id ? { ...s, ...updates } : s));
     if (previewSite?.id === id) setPreviewSite((p) => p ? { ...p, ...updates } : p);
     if (mobilePreview?.id === id) setMobilePreview((p) => p ? { ...p, ...updates } : p);
+    showToast("Changes saved");
   };
 
   const handleFavorite = (id: string) => {
@@ -1130,8 +1355,8 @@ export default function Dashboard() {
     onDelete: handleDelete, onFavorite: handleFavorite, onDuplicate: handleDuplicate,
   };
 
-  /* loading */
-  if (isLoading || loadingSites) {
+  /* loading — only block render during auth check, not site fetch */
+  if (isLoading) {
     return (
       <div className="min-h-[100dvh] flex items-center justify-center" style={{ background: "var(--pg-bg)" }}>
         <div className="flex gap-1.5">
@@ -1215,14 +1440,27 @@ export default function Dashboard() {
             {/* My Projects */}
             {section === "projects" && (
               <motion.div key="projects" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="flex flex-col flex-1 overflow-hidden">
-                <SitesView sites={sites} title="My Projects" emptyIcon={Globe} emptyMessage="No saved projects yet." onNewSite={() => setLocation("/")} {...sharedViewProps} />
+                <SitesView sites={sites} title="My Projects" emptyIcon={Globe} emptyMessage="No saved projects yet." onNewSite={() => setLocation("/")} loading={loadingSites} {...sharedViewProps} />
               </motion.div>
             )}
 
             {/* Recent */}
             {section === "recent" && (
               <motion.div key="recent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="flex flex-col flex-1 overflow-hidden">
-                <SitesView sites={recentSites} title="Recent Projects" emptyIcon={Clock} emptyMessage="No projects in the last 7 days." onNewSite={() => setLocation("/")} {...sharedViewProps} />
+                <div className="shrink-0 px-4 sm:px-5 py-3 flex items-center gap-2" style={{ borderBottom: "1px solid var(--pg-border)" }}>
+                  <h1 className="text-sm font-bold font-mono" style={{ color: "var(--pg-text)" }}>Recent Activity</h1>
+                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full" style={{ background: "var(--pg-accent-dim)", color: "var(--pg-accent)", border: "1px solid var(--pg-accent-border)" }}>
+                    {recentSites.length}
+                  </span>
+                </div>
+                <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+                  <RecentTimeline
+                    sites={recentSites}
+                    onPreview={handlePreview}
+                    favoriteIds={favoriteIds}
+                    onFavorite={handleFavorite}
+                  />
+                </div>
               </motion.div>
             )}
 
@@ -1302,6 +1540,9 @@ export default function Dashboard() {
           <EditModal site={editSite} onSave={handleEditSave} onClose={() => setEditSite(null)} />
         )}
       </AnimatePresence>
+
+      {/* Toast notification */}
+      <ToastNotification message={toastMsg} visible={toastVisible} onHide={() => setToastVisible(false)} />
     </div>
   );
 }
