@@ -44,16 +44,26 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
 function FeatureCard({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
-      className="rounded-2xl p-6 flex flex-col gap-3 transition-colors"
+      className="rounded-2xl p-6 flex flex-col gap-4 transition-all duration-300 cursor-default"
       style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border)" }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "var(--pg-accent-border)"; }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "var(--pg-border)"; }}
+      onMouseEnter={(e) => {
+        const el = e.currentTarget as HTMLElement;
+        el.style.borderColor = "var(--pg-accent-border)";
+        el.style.transform = "translateY(-4px)";
+        el.style.boxShadow = "0 16px 40px rgba(0,0,0,0.25), 0 0 0 1px var(--pg-accent-dim)";
+      }}
+      onMouseLeave={(e) => {
+        const el = e.currentTarget as HTMLElement;
+        el.style.borderColor = "var(--pg-border)";
+        el.style.transform = "translateY(0)";
+        el.style.boxShadow = "none";
+      }}
     >
-      <div className="w-10 h-10 rounded-xl flex items-center justify-center"
+      <div className="w-11 h-11 rounded-xl flex items-center justify-center transition-transform duration-300"
         style={{ background: "var(--pg-accent-dim)", border: "1px solid var(--pg-accent-border)", color: "var(--pg-accent)" }}>
         {icon}
       </div>
-      <h3 className="text-sm font-bold" style={{ color: "var(--pg-text)" }}>{title}</h3>
+      <h3 className="text-sm font-bold tracking-tight" style={{ color: "var(--pg-text)" }}>{title}</h3>
       <p className="text-sm leading-relaxed" style={{ color: "var(--pg-text-4)" }}>{description}</p>
     </motion.div>
   );
@@ -65,8 +75,8 @@ function PricingCard({ tier, price, description, features, highlighted, cta, onC
 }) {
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
-      className="rounded-2xl p-6 flex flex-col gap-5 relative"
-      style={{ background: highlighted ? "var(--pg-accent-card-bg)" : "var(--pg-surface)", border: highlighted ? "1px solid var(--pg-accent-border)" : "1px solid var(--pg-border)" }}
+      className="rounded-2xl p-6 flex flex-col gap-5 relative transition-all duration-300"
+      style={{ background: highlighted ? "var(--pg-accent-card-bg)" : "var(--pg-surface)", border: highlighted ? "1px solid var(--pg-accent-border)" : "1px solid var(--pg-border)", boxShadow: highlighted ? "0 0 56px var(--pg-accent-glow), 0 8px 32px rgba(0,0,0,0.3)" : "none" }}
     >
       {highlighted && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -105,8 +115,10 @@ function PricingCard({ tier, price, description, features, highlighted, cta, onC
 function TestimonialCard({ quote, name, role, avatar }: { quote: string; name: string; role: string; avatar: string }) {
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
-      className="rounded-2xl p-6 flex flex-col gap-4"
+      className="rounded-2xl p-6 flex flex-col gap-4 relative overflow-hidden"
       style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border)" }}>
+      <div aria-hidden className="absolute top-3 right-4 text-7xl font-black leading-none pointer-events-none select-none"
+        style={{ color: "var(--pg-accent)", opacity: 0.07, fontFamily: "Georgia, serif" }}>"</div>
       <div className="flex gap-0.5">
         {[...Array(5)].map((_, i) => (
           <Star key={i} size={13} fill="var(--pg-accent)" style={{ color: "var(--pg-accent)" }} />
@@ -353,8 +365,8 @@ export default function Home() {
             <button onClick={scrollToGenerator}
               className="hidden sm:block text-xs font-mono font-semibold px-4 py-1.5 rounded-lg transition-all"
               style={{ background: "var(--pg-accent)", color: "#000" }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pg-accent-hover)"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pg-accent)"; }}>
+              onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pg-accent-hover)"; e.currentTarget.style.boxShadow = "0 0 20px var(--pg-accent-glow)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pg-accent)"; e.currentTarget.style.boxShadow = "none"; }}>
               Start Free
             </button>
           </div>
@@ -362,99 +374,130 @@ export default function Home() {
       </nav>
 
       {/* ── Hero ───────────────────────────────────────────────────────────── */}
-      <section className="w-full max-w-4xl mx-auto px-5 pt-20 pb-12 flex flex-col items-center text-center gap-7">
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <GreenBadge><Sparkles size={10} /> AI-Powered Website Generator</GreenBadge>
-        </motion.div>
+      <section className="relative w-full flex flex-col items-center text-center overflow-hidden">
+        {/* Ambient background — dot grid + green orb */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 select-none overflow-hidden">
+          <div style={{
+            position: "absolute", inset: 0,
+            backgroundImage: "radial-gradient(circle, var(--pg-border-strong) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+            maskImage: "radial-gradient(ellipse 90% 55% at 50% 0%, black 10%, transparent 80%)",
+            WebkitMaskImage: "radial-gradient(ellipse 90% 55% at 50% 0%, black 10%, transparent 80%)",
+          }} />
+          <div style={{
+            position: "absolute", top: "-120px", left: "50%", transform: "translateX(-50%)",
+            width: "min(840px, 100vw)", height: "520px",
+            background: "radial-gradient(ellipse at 50% 25%, var(--pg-accent-glow) 0%, transparent 60%)",
+            filter: "blur(52px)",
+          }} />
+        </div>
 
-        <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08 }}
-          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight leading-[1.05]">
-          <span style={{ background: "var(--pg-heading-gradient)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
-            Turn any idea into
-          </span>
-          <br />
-          <span style={{ color: "var(--pg-accent)" }}>a website</span>
-          <span style={{ background: "var(--pg-heading-gradient)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
-            {" "}in seconds.
-          </span>
-        </motion.h1>
+        {/* Content */}
+        <div className="relative z-10 w-full max-w-4xl mx-auto px-5 pt-24 pb-16 flex flex-col items-center gap-8">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+            <GreenBadge><Sparkles size={10} /> AI-Powered Website Generator</GreenBadge>
+          </motion.div>
 
-        <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }}
-          className="text-lg md:text-xl max-w-2xl leading-relaxed" style={{ color: "var(--pg-text-3)" }}>
-          Describe what you want. PromptOS builds a complete, styled website — with hero, features, testimonials, and footer — instantly.
-        </motion.p>
+          <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08 }}
+            className="text-5xl sm:text-6xl md:text-7xl lg:text-[84px] font-black tracking-tight leading-[1.02]">
+            <span style={{ background: "var(--pg-heading-gradient)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+              Turn any idea into
+            </span>
+            <br />
+            <span style={{ color: "var(--pg-accent)" }}>a website</span>
+            <span style={{ background: "var(--pg-heading-gradient)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+              {" "}in seconds.
+            </span>
+          </motion.h1>
 
-        {/* Generator box */}
-        <motion.div ref={generatorRef} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.22 }} className="w-full max-w-2xl">
-          <div className="relative group">
-            <div className="absolute -inset-0.5 opacity-0 group-focus-within:opacity-15 blur-lg transition duration-500 rounded-xl"
-              style={{ background: "var(--pg-accent)" }} />
-            <div className="relative rounded-xl overflow-hidden shadow-2xl"
-              style={{ background: "var(--pg-input-bg)", border: "1px solid var(--pg-border-strong)" }}>
-              <Textarea
-                ref={textareaRef}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Describe the website you want to generate..."
-                className="min-h-[140px] w-full resize-none border-none bg-transparent p-5 text-base md:text-lg font-mono placeholder:text-zinc-600 focus-visible:ring-0 rounded-none leading-relaxed"
-                style={{ color: "var(--pg-text)" }}
-                data-testid="input-prompt"
-              />
-              <div className="flex items-center justify-between px-4 py-3 border-t"
-                style={{ background: "var(--pg-input-footer)", borderColor: "var(--pg-border)" }}>
-                <div className="flex items-center gap-2 text-xs font-mono" style={{ color: "var(--pg-text-4)" }}>
-                  <Code2 size={13} /><span>Template Engine v1.0</span>
+          <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }}
+            className="text-base md:text-lg max-w-xl leading-relaxed" style={{ color: "var(--pg-text-3)" }}>
+            Describe what you want. PromptOS builds a complete, styled website — with hero, features, testimonials, and footer — instantly.
+          </motion.p>
+
+          {/* Generator box */}
+          <motion.div ref={generatorRef} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.22 }} className="w-full max-w-2xl">
+            <div className="relative group">
+              {/* Gradient border glow on focus */}
+              <div className="absolute -inset-px rounded-2xl opacity-0 group-focus-within:opacity-100 transition-opacity duration-500 pointer-events-none"
+                style={{ background: "linear-gradient(135deg, var(--pg-accent-border) 0%, transparent 50%, var(--pg-accent-border) 100%)" }} />
+              <div className="absolute -inset-1 rounded-2xl opacity-0 group-focus-within:opacity-30 blur-xl transition-opacity duration-500 pointer-events-none"
+                style={{ background: "var(--pg-accent)" }} />
+              <div className="relative rounded-2xl overflow-hidden"
+                style={{ background: "var(--pg-input-bg)", border: "1px solid var(--pg-border-strong)", boxShadow: "0 24px 80px rgba(0,0,0,0.45), 0 4px 16px rgba(0,0,0,0.3)" }}>
+                <Textarea
+                  ref={textareaRef}
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Describe the website you want to generate..."
+                  className="min-h-[148px] w-full resize-none border-none bg-transparent p-5 text-base font-mono placeholder:text-zinc-600 focus-visible:ring-0 rounded-none leading-relaxed"
+                  style={{ color: "var(--pg-text)" }}
+                  data-testid="input-prompt"
+                />
+                <div className="flex items-center justify-between px-4 py-3 border-t"
+                  style={{ background: "var(--pg-input-footer)", borderColor: "var(--pg-border)" }}>
+                  <div className="flex items-center gap-2 text-xs font-mono" style={{ color: "var(--pg-text-4)" }}>
+                    <Code2 size={13} /><span>Template Engine v1.0</span>
+                  </div>
+                  <span className="hidden sm:flex items-center gap-1 text-xs font-mono" style={{ color: "var(--pg-text-4)" }}>
+                    <kbd className="px-1.5 py-0.5 rounded-md" style={{ background: "var(--pg-kbd-bg)", border: "1px solid var(--pg-kbd-border)" }}>⌘</kbd>
+                    <span>+</span>
+                    <kbd className="px-1.5 py-0.5 rounded-md" style={{ background: "var(--pg-kbd-bg)", border: "1px solid var(--pg-kbd-border)" }}>Enter</kbd>
+                  </span>
                 </div>
-                <span className="hidden sm:flex items-center gap-1 text-xs font-mono" style={{ color: "var(--pg-text-4)" }}>
-                  <kbd className="px-1.5 py-0.5 rounded" style={{ background: "var(--pg-kbd-bg)", border: "1px solid var(--pg-kbd-border)" }}>⌘</kbd>
-                  <span>+</span>
-                  <kbd className="px-1.5 py-0.5 rounded" style={{ background: "var(--pg-kbd-bg)", border: "1px solid var(--pg-kbd-border)" }}>Enter</kbd>
-                </span>
               </div>
             </div>
-          </div>
 
-          <button
-            onClick={handleGenerate}
-            disabled={!prompt.trim() || isGenerating}
-            className="w-full mt-3 h-13 text-base font-bold transition-all disabled:opacity-40 rounded-lg py-3"
-            style={{ background: "var(--pg-accent)", color: "#000" }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pg-accent-hover)"; e.currentTarget.style.boxShadow = `0 0 30px var(--pg-accent-glow)`; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pg-accent)"; e.currentTarget.style.boxShadow = "none"; }}
-            data-testid="button-generate"
-          >
-            {isGenerating ? (
-              <span className="flex items-center justify-center gap-2 font-mono">
-                <Loader2 className="animate-spin" size={18} />COMPILING...
-              </span>
-            ) : (
-              <span className="flex items-center justify-center gap-2 uppercase tracking-wider">
-                <Sparkles size={18} />Generate Website
-              </span>
+            <button
+              onClick={handleGenerate}
+              disabled={!prompt.trim() || isGenerating}
+              className="w-full mt-3 text-sm font-bold tracking-widest uppercase transition-all duration-200 disabled:opacity-40 rounded-xl py-4"
+              style={{ background: "var(--pg-accent)", color: "#000" }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "var(--pg-accent-hover)";
+                e.currentTarget.style.boxShadow = `0 0 48px var(--pg-accent-glow), 0 4px 20px rgba(0,0,0,0.4)`;
+                e.currentTarget.style.transform = "translateY(-1px)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "var(--pg-accent)";
+                e.currentTarget.style.boxShadow = "none";
+                e.currentTarget.style.transform = "translateY(0)";
+              }}
+              data-testid="button-generate"
+            >
+              {isGenerating ? (
+                <span className="flex items-center justify-center gap-2 font-mono">
+                  <Loader2 className="animate-spin" size={16} />Compiling…
+                </span>
+              ) : (
+                <span className="flex items-center justify-center gap-2">
+                  <Sparkles size={16} />Generate Website
+                </span>
+              )}
+            </button>
+
+            {/* Example chips */}
+            {!generatedHtml && !isGenerating && (
+              <div className="flex flex-wrap gap-2 mt-4 justify-center">
+                {[
+                  "A SaaS tool called Archon for developer teams",
+                  "A portfolio for a freelance photographer",
+                  "An Italian restaurant called La Stella",
+                  "A clothing shop called Thread",
+                ].map((ex) => (
+                  <button key={ex} onClick={() => setPrompt(ex)}
+                    className="text-xs font-mono border rounded-full px-3 py-1.5 transition-all duration-200"
+                    style={{ color: "var(--pg-text-4)", borderColor: "var(--pg-border)", background: "var(--pg-chip-bg)" }}
+                    onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-accent)"; e.currentTarget.style.borderColor = "var(--pg-accent-border)"; e.currentTarget.style.background = "var(--pg-accent-dim)"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-4)"; e.currentTarget.style.borderColor = "var(--pg-border)"; e.currentTarget.style.background = "var(--pg-chip-bg)"; }}>
+                    {ex}
+                  </button>
+                ))}
+              </div>
             )}
-          </button>
-
-          {/* Example chips */}
-          {!generatedHtml && !isGenerating && (
-            <div className="flex flex-wrap gap-2 mt-3 justify-center">
-              {[
-                "A SaaS tool called Archon for developer teams",
-                "A portfolio for a freelance photographer",
-                "An Italian restaurant called La Stella",
-                "A clothing shop called Thread",
-              ].map((ex) => (
-                <button key={ex} onClick={() => setPrompt(ex)}
-                  className="text-xs font-mono border rounded-full px-3 py-1.5 transition-colors"
-                  style={{ color: "var(--pg-text-4)", borderColor: "var(--pg-border)", background: "var(--pg-chip-bg)" }}
-                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-accent)"; e.currentTarget.style.borderColor = "var(--pg-accent-border)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-4)"; e.currentTarget.style.borderColor = "var(--pg-border)"; }}>
-                  {ex}
-                </button>
-              ))}
-            </div>
-          )}
-        </motion.div>
+          </motion.div>
+        </div>
       </section>
 
       {/* ── Loading ─────────────────────────────────────────────────────────── */}
@@ -549,7 +592,7 @@ export default function Home() {
             { value: "100%", label: "Browser-native" },
           ].map(({ value, label }) => (
             <motion.div key={label} initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
-              <p className="text-2xl md:text-3xl font-black font-mono" style={{ color: "var(--pg-accent)" }}>{value}</p>
+              <p className="text-3xl md:text-4xl font-black font-mono tracking-tight" style={{ color: "var(--pg-accent)" }}>{value}</p>
               <p className="text-xs mt-1" style={{ color: "var(--pg-text-4)" }}>{label}</p>
             </motion.div>
           ))}

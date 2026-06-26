@@ -296,3 +296,62 @@
     pointer-events: none;
   }
 }
+
+/* ── Premium global polish ──────────────────────────────────────────────── */
+
+/* Sleek scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--pg-border-strong); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--pg-text-4); }
+
+/* Accent-tinted selection */
+::selection { background: var(--pg-accent-dim); color: var(--pg-text); }
+
+/* Smooth page-level scroll */
+html { scroll-behavior: smooth; }
+
+/* Keyframes */
+@keyframes pg-glow-pulse {
+  0%, 100% { opacity: 0.45; }
+  50%       { opacity: 0.95; }
+}
+@keyframes pg-float {
+  0%, 100% { transform: translateY(0);    }
+  50%       { transform: translateY(-6px); }
+}
+@keyframes pg-shimmer {
+  0%   { background-position: -400% 0; }
+  100% { background-position:  400% 0; }
+}
+@keyframes pg-spin-slow {
+  from { transform: rotate(0deg);   }
+  to   { transform: rotate(360deg); }
+}
+@keyframes pg-fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+/* Utility classes */
+.pg-glow-pulse { animation: pg-glow-pulse 3s ease-in-out infinite; }
+.pg-float      { animation: pg-float 4s ease-in-out infinite; }
+.pg-shimmer    {
+  background-size: 400% 100%;
+  animation: pg-shimmer 3s linear infinite;
+}
+
+/* Premium focus ring */
+.pg-focus-ring:focus-visible {
+  outline: 2px solid var(--pg-accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Gradient text utility */
+.pg-gradient-text {
+  background: var(--pg-heading-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}

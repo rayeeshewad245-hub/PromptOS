@@ -152,12 +152,12 @@ function DeleteBtn({ onClick, loading }: { onClick: () => void; loading: boolean
 function MiniPreview({ html, siteType }: { html: string; siteType: string }) {
   const meta = getTypeMeta(siteType);
   return (
-    <div className="relative w-full overflow-hidden" style={{ height: "148px", background: "var(--pg-surface-2)" }}>
+    <div className="relative w-full overflow-hidden" style={{ height: "168px", background: "var(--pg-surface-2)" }}>
       <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
         <iframe srcDoc={html} title="preview" sandbox="allow-scripts"
           style={{ width: "900px", height: "700px", transform: "scale(0.295)", transformOrigin: "top left", border: "none", pointerEvents: "none", display: "block" }} />
       </div>
-      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: meta.bg }} />
+      <div className="absolute inset-0 opacity-0 group-hover:opacity-60 transition-opacity duration-300" style={{ background: meta.bg }} />
     </div>
   );
 }
@@ -429,8 +429,8 @@ function SiteCard({ site, isActive, isFavorite, onPreview, onEdit, onDelete, onF
       className="group rounded-xl overflow-hidden cursor-pointer transition-all"
       style={{ background: "var(--pg-surface)", border: isActive ? "1px solid var(--pg-accent-border)" : "1px solid var(--pg-border)", boxShadow: isActive ? "0 0 0 2px var(--pg-accent-dim)" : "none" }}
       onClick={onPreview}
-      onMouseEnter={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.borderColor = "var(--pg-border-strong)"; }}
-      onMouseLeave={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.borderColor = "var(--pg-border)"; }}
+      onMouseEnter={(e) => { if (!isActive) { const el = e.currentTarget as HTMLElement; el.style.borderColor = "var(--pg-border-strong)"; el.style.transform = "translateY(-2px)"; el.style.boxShadow = "0 8px 28px rgba(0,0,0,0.3)"; } }}
+      onMouseLeave={(e) => { if (!isActive) { const el = e.currentTarget as HTMLElement; el.style.borderColor = "var(--pg-border)"; el.style.transform = "translateY(0)"; el.style.boxShadow = "none"; } }}
     >
       {/* Thumbnail */}
       <MiniPreview html={site.html} siteType={site.siteType} />

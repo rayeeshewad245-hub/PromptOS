@@ -446,15 +446,19 @@ function TemplateCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.25 }}
-      className="group relative rounded-2xl overflow-hidden flex flex-col cursor-default"
+      className="group relative rounded-2xl overflow-hidden flex flex-col cursor-default transition-all duration-300"
       style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border)" }}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLElement).style.borderColor = `${m.color}55`;
-        (e.currentTarget as HTMLElement).style.boxShadow = `0 0 28px ${m.color}18`;
+        const el = e.currentTarget as HTMLElement;
+        el.style.borderColor = `${m.color}66`;
+        el.style.boxShadow = `0 0 36px ${m.color}22, 0 8px 32px rgba(0,0,0,0.3)`;
+        el.style.transform = "translateY(-3px)";
       }}
       onMouseLeave={(e) => {
-        (e.currentTarget as HTMLElement).style.borderColor = "var(--pg-border)";
-        (e.currentTarget as HTMLElement).style.boxShadow = "none";
+        const el = e.currentTarget as HTMLElement;
+        el.style.borderColor = "var(--pg-border)";
+        el.style.boxShadow = "none";
+        el.style.transform = "translateY(0)";
       }}
     >
       {/* Preview area */}
@@ -465,10 +469,10 @@ function TemplateCard({
           style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(2px)" }}>
           <button
             onClick={onUse}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold font-mono transition-all"
-            style={{ background: template.accentColor, color: "#000" }}
-            onMouseEnter={(e) => { e.currentTarget.style.opacity = "0.88"; e.currentTarget.style.transform = "scale(1.04)"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.transform = "scale(1)"; }}
+            className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold font-mono transition-all duration-200"
+            style={{ background: template.accentColor, color: "#000", boxShadow: `0 4px 24px ${template.accentColor}55` }}
+            onMouseEnter={(e) => { e.currentTarget.style.transform = "scale(1.06)"; e.currentTarget.style.filter = "brightness(1.1)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.transform = "scale(1)"; e.currentTarget.style.filter = "none"; }}
           >
             <Sparkles size={14} />Use Template
           </button>
@@ -683,53 +687,60 @@ export default function TemplatesPage() {
       </nav>
 
       {/* ── Hero ─────────────────────────────────────────────────────────────── */}
-      <section className="w-full px-5 pt-14 pb-10 flex flex-col items-center text-center gap-5">
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold font-mono px-3 py-1 rounded-full"
-            style={{ background: "var(--pg-accent-dim)", color: "var(--pg-accent)", border: "1px solid var(--pg-accent-border)" }}>
-            <Layers size={10} />{TEMPLATES.length} Ready-to-use Templates
-          </span>
-        </motion.div>
-        <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.07 }}
-          className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[1.08]">
-          <span style={{ background: "var(--pg-heading-gradient)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
-            Start from a
-          </span>{" "}
-          <span style={{ color: "var(--pg-accent)" }}>template.</span>
-        </motion.h1>
-        <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.13 }}
-          className="text-sm md:text-base max-w-xl leading-relaxed" style={{ color: "var(--pg-text-3)" }}>
-          Pick any template, customize the prompt, and generate your site in seconds — no blank-page anxiety.
-        </motion.p>
+      <section className="relative w-full flex flex-col items-center text-center overflow-hidden">
+        {/* Ambient background */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 select-none overflow-hidden">
+          <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(circle, var(--pg-border-strong) 1px, transparent 1px)", backgroundSize: "28px 28px", maskImage: "radial-gradient(ellipse 80% 50% at 50% 0%, black 10%, transparent 80%)", WebkitMaskImage: "radial-gradient(ellipse 80% 50% at 50% 0%, black 10%, transparent 80%)" }} />
+          <div style={{ position: "absolute", top: "-80px", left: "50%", transform: "translateX(-50%)", width: "min(600px, 100vw)", height: "360px", background: "radial-gradient(ellipse at 50% 25%, var(--pg-accent-glow) 0%, transparent 62%)", filter: "blur(44px)" }} />
+        </div>
+        <div className="relative z-10 w-full px-5 pt-16 pb-10 flex flex-col items-center gap-5">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold font-mono px-3 py-1 rounded-full"
+              style={{ background: "var(--pg-accent-dim)", color: "var(--pg-accent)", border: "1px solid var(--pg-accent-border)" }}>
+              <Layers size={10} />{TEMPLATES.length} Ready-to-use Templates
+            </span>
+          </motion.div>
+          <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.07 }}
+            className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[1.08]">
+            <span style={{ background: "var(--pg-heading-gradient)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+              Start from a
+            </span>{" "}
+            <span style={{ color: "var(--pg-accent)" }}>template.</span>
+          </motion.h1>
+          <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.13 }}
+            className="text-sm md:text-base max-w-xl leading-relaxed" style={{ color: "var(--pg-text-3)" }}>
+            Pick any template, customize the prompt, and generate your site in seconds — no blank-page anxiety.
+          </motion.p>
 
-        {/* Search */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.18 }}
-          className="w-full max-w-xl relative">
-          <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--pg-text-4)" }} />
-          <input
-            ref={inputRef}
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search templates, categories, or tags…"
-            className="w-full h-11 pl-10 pr-10 rounded-xl text-sm font-mono outline-none transition-all"
-            style={{
-              background: "var(--pg-surface)",
-              border: "1px solid var(--pg-border-strong)",
-              color: "var(--pg-text)",
-            }}
-            onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pg-accent-border)"; e.currentTarget.style.boxShadow = "0 0 0 3px var(--pg-accent-dim)"; }}
-            onBlur={(e) => { e.currentTarget.style.borderColor = "var(--pg-border-strong)"; e.currentTarget.style.boxShadow = "none"; }}
-          />
-          {search && (
-            <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors"
-              style={{ color: "var(--pg-text-4)" }}
-              onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-4)"; }}>
-              <X size={14} />
-            </button>
-          )}
-        </motion.div>
+          {/* Search */}
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.18 }}
+            className="w-full max-w-xl relative">
+            <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--pg-text-4)" }} />
+            <input
+              ref={inputRef}
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search templates, categories, or tags…"
+              className="w-full h-11 pl-10 pr-10 rounded-xl text-sm font-mono outline-none transition-all"
+              style={{
+                background: "var(--pg-surface)",
+                border: "1px solid var(--pg-border-strong)",
+                color: "var(--pg-text)",
+              }}
+              onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pg-accent-border)"; e.currentTarget.style.boxShadow = "0 0 0 3px var(--pg-accent-dim)"; }}
+              onBlur={(e) => { e.currentTarget.style.borderColor = "var(--pg-border-strong)"; e.currentTarget.style.boxShadow = "none"; }}
+            />
+            {search && (
+              <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors"
+                style={{ color: "var(--pg-text-4)" }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-4)"; }}>
+                <X size={14} />
+              </button>
+            )}
+          </motion.div>
+        </div>
       </section>
 
       {/* ── Category filter pills ─────────────────────────────────────────────── */}
