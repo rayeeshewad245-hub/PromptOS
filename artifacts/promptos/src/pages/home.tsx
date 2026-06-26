@@ -189,6 +189,14 @@ export default function Home() {
 
   useEffect(() => { document.title = "PromptOS — AI Website Generator"; }, []);
   useEffect(() => { setHistory(loadHistory()); }, []);
+  useEffect(() => {
+    const pre = sessionStorage.getItem("pg_template_prompt");
+    if (pre) {
+      setPrompt(pre);
+      sessionStorage.removeItem("pg_template_prompt");
+      setTimeout(() => generatorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 350);
+    }
+  }, []);
 
   /* handlers */
   const handleGenerate = () => {
@@ -291,6 +299,13 @@ export default function Home() {
           {/* Center links */}
           <div className="hidden md:flex items-center gap-7">
             <NavLink href="#features">Features</NavLink>
+            <button onClick={() => setLocation("/templates")}
+              className="text-sm font-mono transition-colors"
+              style={{ color: "var(--pg-text-3)" }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-3)"; }}>
+              Templates
+            </button>
             <NavLink href="#pricing">Pricing</NavLink>
             <NavLink href="#faq">FAQ</NavLink>
           </div>

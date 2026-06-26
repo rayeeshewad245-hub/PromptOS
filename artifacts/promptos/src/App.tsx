@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import SharePage from "@/pages/share";
 import Dashboard from "@/pages/dashboard";
+import TemplatesPage from "@/pages/templates";
 
 const queryClient = new QueryClient();
 
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/s/:id" component={SharePage} />
       <Route path="/dashboard" component={Dashboard} />
+      <Route path="/templates" component={TemplatesPage} />
       <Route component={NotFound} />
     </Switch>
   );
