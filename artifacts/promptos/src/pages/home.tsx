@@ -6,7 +6,7 @@ import {
   Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2,
   Clock, Link, Check, BookmarkPlus, User, FolderArchive,
   Zap, Share2, BarChart3, Globe, ShieldCheck, ChevronDown,
-  ArrowRight, Star,
+  ArrowRight, Star, Wand2, ChevronUp, History,
 } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import BrowserMockup from "@/components/browser-mockup";
@@ -18,6 +18,56 @@ import { generateWebsite, detectSiteType } from "@/lib/generate-website";
 import { loadHistory, saveToHistory, type HistoryEntry } from "@/lib/history";
 
 type OutputTab = "preview" | "source";
+
+/* ─── Prompt Suggestion Engine ───────────────────────────────────────────── */
+
+const KEYWORD_SUGGESTIONS: [string, string[]][] = [
+  ["restaurant", ["add menu section", "add online reservations", "include photo gallery", "add chef bio"]],
+  ["portfolio", ["add case studies", "include skills matrix", "add testimonials", "show project grid"]],
+  ["saas", ["add pricing table", "include feature comparison", "add API docs section", "show customer logos"]],
+  ["ecommerce", ["add product categories", "include customer reviews", "add wishlist feature", "show trending items"]],
+  ["shop", ["add featured products", "include sale section", "add shipping info", "show brand story"]],
+  ["blog", ["add newsletter signup", "include category sidebar", "show recent posts", "add author bio"]],
+  ["agency", ["add services grid", "include team profiles", "add client logos", "show process steps"]],
+  ["startup", ["add investor section", "include product roadmap", "add team bios", "show traction metrics"]],
+  ["landing", ["add email capture", "include social proof", "add feature highlights", "show pricing tiers"]],
+  ["clinic", ["add services list", "include doctor profiles", "add appointment booking", "show insurance info"]],
+  ["fitness", ["add class schedule", "include trainer profiles", "add membership plans", "show before/after"]],
+  ["education", ["add course catalog", "include instructor bios", "add testimonials", "show certification info"]],
+];
+
+function getPromptChips(prompt: string): string[] {
+  const lower = prompt.toLowerCase();
+  const chips: string[] = [];
+  for (const [keyword, suggestions] of KEYWORD_SUGGESTIONS) {
+    if (lower.includes(keyword)) {
+      chips.push(...suggestions);
+      if (chips.length >= 4) break;
+    }
+  }
+  return [...new Set(chips)].slice(0, 4);
+}
+
+function improvePrompt(prompt: string): string {
+  const lower = prompt.toLowerCase();
+  const enhancements: [string, string][] = [
+    ["restaurant", "with a stunning hero, seasonal menu with pricing, online reservation system, chef spotlight, signature dish gallery, and contact details"],
+    ["portfolio", "with a hero introduction, featured projects showcase, detailed skills matrix, client testimonials, case studies, and a contact form"],
+    ["saas", "with an animated hero, feature highlights grid, transparent pricing tiers, customer testimonials, FAQ, and a free trial CTA"],
+    ["ecommerce", "with a featured products hero, category navigation, bestseller grid, customer reviews, promotional banners, and easy checkout CTA"],
+    ["blog", "with an editorial hero, featured post highlights, category sections, newsletter subscription, author profiles, and related posts"],
+    ["agency", "with a bold hero, services overview with icons, portfolio showcase, client logos, team profiles, and a contact form"],
+    ["startup", "with a compelling hero, product features breakdown, social proof metrics, investor logos, team section, and waitlist CTA"],
+    ["clinic", "with a welcoming hero, services list, physician profiles, patient testimonials, insurance info, and appointment booking"],
+    ["education", "with a hero featuring key outcomes, course catalog, instructor profiles, student success stories, pricing plans, and enrollment CTA"],
+    ["fitness", "with an energetic hero, class schedule grid, trainer profiles, membership plans, transformation stories, and trial signup"],
+  ];
+  let enhancement = "with a hero section, feature highlights, customer testimonials, and a clear call-to-action";
+  for (const [keyword, text] of enhancements) {
+    if (lower.includes(keyword)) { enhancement = text; break; }
+  }
+  return `${prompt.trim()} — ${enhancement}. Design it with modern typography, a cohesive color palette, and full mobile responsiveness.`;
+}
 
 /* ─── sub-components ─────────────────────────────────────────────────────── */
 
@@ -199,8 +249,22 @@ export default function Home() {
   const previewRef = useRef<HTMLDivElement>(null);
   const generatorRef = useRef<HTMLDivElement>(null);
 
+  const [improveOpen, setImproveOpen] = useState(false);
+  const [recentPrompts, setRecentPrompts] = useState<string[]>([]);
+
+  const chips = getPromptChips(prompt);
+
   useEffect(() => { document.title = "PromptOS — AI Website Generator"; }, []);
   useEffect(() => { setHistory(loadHistory()); }, []);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("promptos_history");
+      if (raw) {
+        const entries = JSON.parse(raw) as { prompt: string }[];
+        setRecentPrompts(entries.slice(0, 5).map((e) => e.prompt));
+      }
+    } catch {}
+  }, []);
   useEffect(() => {
     const pre = sessionStorage.getItem("pg_template_prompt");
     if (pre) {
@@ -292,7 +356,8 @@ export default function Home() {
 
   /* ── render ──────────────────────────────────────────────────────────────── */
   return (
-    <div className="min-h-[100dvh] w-full font-sans" style={{ background: "var(--pg-bg)", color: "var(--pg-text)" }}>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      className="min-h-[100dvh] w-full font-sans" style={{ background: "var(--pg-bg)", color: "var(--pg-text)" }}>
 
       {/* ── Sticky Nav ─────────────────────────────────────────────────────── */}
       <nav className="sticky top-0 z-50 w-full border-b"
@@ -477,8 +542,69 @@ export default function Home() {
               )}
             </button>
 
-            {/* Example chips */}
-            {!generatedHtml && !isGenerating && (
+            {/* ── Dynamic suggestion chips (keyword-aware) ─────────────────── */}
+            <AnimatePresence>
+              {chips.length > 0 && !isGenerating && (
+                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.2 }} className="flex flex-wrap gap-1.5 mt-3">
+                  <span className="text-[10px] font-mono self-center mr-1" style={{ color: "var(--pg-text-4)" }}>Add:</span>
+                  {chips.map((chip) => (
+                    <button key={chip}
+                      onClick={() => setPrompt((p) => p.trim() + (p.trim().endsWith(",") ? " " : ", ") + chip)}
+                      className="text-[11px] font-mono border rounded-full px-2.5 py-1 transition-all duration-150"
+                      style={{ color: "var(--pg-accent)", borderColor: "var(--pg-accent-border)", background: "var(--pg-accent-dim)" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pg-accent)"; e.currentTarget.style.color = "#000"; e.currentTarget.style.borderColor = "var(--pg-accent)"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pg-accent-dim)"; e.currentTarget.style.color = "var(--pg-accent)"; e.currentTarget.style.borderColor = "var(--pg-accent-border)"; }}>
+                      + {chip}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* ── Improve with AI panel ────────────────────────────────────── */}
+            <AnimatePresence>
+              {prompt.trim().length > 4 && !isGenerating && (
+                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }} className="mt-3">
+                  <button
+                    onClick={() => setImproveOpen((v) => !v)}
+                    className="flex items-center gap-1.5 text-[11px] font-mono transition-all"
+                    style={{ color: improveOpen ? "var(--pg-accent)" : "var(--pg-text-4)" }}
+                    onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-accent)"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.color = improveOpen ? "var(--pg-accent)" : "var(--pg-text-4)"; }}>
+                    <Wand2 size={11} />✦ Improve with AI
+                    {improveOpen ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+                  </button>
+                  <AnimatePresence>
+                    {improveOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }}
+                        className="overflow-hidden">
+                        <div className="mt-2 rounded-xl p-3 flex flex-col gap-2.5"
+                          style={{ background: "var(--pg-accent-dim)", border: "1px solid var(--pg-accent-border)" }}>
+                          <p className="text-[11px] font-mono leading-relaxed" style={{ color: "var(--pg-text-2)" }}>
+                            {improvePrompt(prompt)}
+                          </p>
+                          <button
+                            onClick={() => { setPrompt(improvePrompt(prompt)); setImproveOpen(false); }}
+                            className="self-start flex items-center gap-1.5 text-[11px] font-semibold font-mono px-3 py-1.5 rounded-lg transition-all"
+                            style={{ background: "var(--pg-accent)", color: "#000" }}
+                            onMouseEnter={(e) => { e.currentTarget.style.filter = "brightness(1.08)"; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.filter = "none"; }}>
+                            <Wand2 size={11} />Use improved prompt
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* ── Static example chips (shown when no input) ──────────────── */}
+            {!generatedHtml && !isGenerating && !prompt.trim() && (
               <div className="flex flex-wrap gap-2 mt-4 justify-center">
                 {[
                   "A SaaS tool called Archon for developer teams",
@@ -496,6 +622,31 @@ export default function Home() {
                 ))}
               </div>
             )}
+
+            {/* ── Recent prompts strip ─────────────────────────────────────── */}
+            <AnimatePresence>
+              {recentPrompts.length > 0 && !isGenerating && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25 }} className="mt-3">
+                  <div className="flex items-center gap-2 mb-2">
+                    <History size={11} style={{ color: "var(--pg-text-4)" }} />
+                    <span className="text-[10px] font-mono" style={{ color: "var(--pg-text-4)" }}>Recent prompts</span>
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+                    {recentPrompts.map((p, i) => (
+                      <button key={i} onClick={() => setPrompt(p)}
+                        className="shrink-0 text-[10px] font-mono border rounded-full px-3 py-1.5 transition-all duration-150 max-w-[200px] truncate"
+                        style={{ color: "var(--pg-text-4)", borderColor: "var(--pg-border)", background: "var(--pg-chip-bg)" }}
+                        title={p}
+                        onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text-2)"; e.currentTarget.style.borderColor = "var(--pg-border-strong)"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-4)"; e.currentTarget.style.borderColor = "var(--pg-border)"; }}>
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
         </div>
       </section>
@@ -765,6 +916,6 @@ export default function Home() {
         onRestore={handleRestore}
         onEntriesChange={setHistory}
       />
-    </div>
+    </motion.div>
   );
 }

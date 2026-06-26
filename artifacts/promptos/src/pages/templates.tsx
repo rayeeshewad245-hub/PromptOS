@@ -5,7 +5,7 @@ import {
   Terminal, Search, Heart, Sparkles, ArrowLeft,
   Building2, ShoppingBag, Palette, UtensilsCrossed, MapPin,
   Brain, BookOpen, GraduationCap, HeartPulse, Zap, X,
-  Star, ChevronRight, Layers,
+  Star, ChevronRight, Layers, SortAsc, Eye,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@workspace/replit-auth-web";
@@ -204,6 +204,29 @@ function loadFavorites(): Set<string> {
 }
 function saveFavorites(ids: Set<string>) {
   localStorage.setItem(FAVORITES_KEY, JSON.stringify([...ids]));
+}
+
+/* ─── Seeded stats helpers ───────────────────────────────────────────────── */
+
+function seedRating(id: string): number {
+  const seed = id.split("").reduce((sum, c, i) => sum + c.charCodeAt(0) * (i + 1), 0);
+  return Math.round((3.5 + (seed % 16) * 0.1) * 10) / 10;
+}
+
+function seedViews(id: string): string {
+  const seed = id.split("").reduce((sum, c) => sum + c.charCodeAt(0), 0);
+  return `${1 + (seed % 50)}k`;
+}
+
+function deriveColorPalette(hex: string): string[] {
+  if (!hex.startsWith("#") || hex.length < 7) return [hex, hex, hex];
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const toHex = (v: number) => Math.min(255, Math.max(0, Math.round(v))).toString(16).padStart(2, "0");
+  const light = `#${toHex(r + (255 - r) * 0.45)}${toHex(g + (255 - g) * 0.45)}${toHex(b + (255 - b) * 0.45)}`;
+  const dark  = `#${toHex(r * 0.45)}${toHex(g * 0.45)}${toHex(b * 0.45)}`;
+  return [hex, light, dark];
 }
 
 /* ─── SVG Mockup Previews ────────────────────────────────────────────────── */
@@ -416,6 +439,62 @@ function TemplateMockup({ template }: { template: Template }) {
   return <HeroMockup {...props} />;
 }
 
+/* ─── Rich CSS-art Mockup ────────────────────────────────────────────────── */
+
+function RichTemplateMockup({ template }: { template: Template }) {
+  const a = template.accentColor;
+  const bg = template.bgColor;
+  return (
+    <div className="w-full h-full relative overflow-hidden select-none" style={{ background: bg }}>
+      <div className="absolute inset-0" style={{ backgroundImage: `radial-gradient(circle, ${a}16 1px, transparent 1px)`, backgroundSize: "20px 20px" }} />
+      <div className="absolute" style={{ top: 8, left: "50%", transform: "translateX(-50%)", width: 180, height: 100, background: `radial-gradient(ellipse, ${a}26 0%, transparent 72%)`, filter: "blur(20px)" }} />
+      {/* nav */}
+      <div className="absolute top-0 left-0 right-0 flex items-center px-3" style={{ height: 28, background: `${bg}e0`, borderBottom: `1px solid rgba(255,255,255,0.06)` }}>
+        <div style={{ width: 32, height: 10, borderRadius: 4, background: a }} />
+        <div className="ml-auto flex items-center gap-1.5">
+          {[20, 18, 18].map((w, i) => <div key={i} style={{ width: w, height: 7, borderRadius: 3, background: "rgba(255,255,255,0.13)" }} />)}
+          <div style={{ width: 36, height: 18, borderRadius: 9, background: a, marginLeft: 4 }} />
+        </div>
+      </div>
+      {/* hero text */}
+      <div className="absolute" style={{ top: 38, left: 14, right: "38%" }}>
+        <div style={{ width: 52, height: 7, borderRadius: 10, background: `${a}55`, marginBottom: 7 }} />
+        <div style={{ width: "90%", height: 13, borderRadius: 3, background: "rgba(255,255,255,0.85)", marginBottom: 5 }} />
+        <div style={{ width: "75%", height: 7, borderRadius: 3, background: "rgba(255,255,255,0.28)", marginBottom: 4 }} />
+        <div style={{ width: "58%", height: 7, borderRadius: 3, background: "rgba(255,255,255,0.16)", marginBottom: 10 }} />
+        <div style={{ display: "flex", gap: 6 }}>
+          <div style={{ width: 56, height: 20, borderRadius: 10, background: a }} />
+          <div style={{ width: 48, height: 20, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)" }} />
+        </div>
+      </div>
+      {/* hero image */}
+      <div className="absolute flex items-center justify-center" style={{ top: 34, right: 10, width: "34%", bottom: 52, borderRadius: 8, background: `${a}18`, border: `1px solid ${a}33` }}>
+        <div style={{ width: 28, height: 28, borderRadius: "50%", background: `${a}44` }} />
+        <div className="absolute" style={{ width: 16, height: 16, borderRadius: "50%", background: a, opacity: 0.55 }} />
+      </div>
+      {/* 3-col cards */}
+      <div className="absolute left-0 right-0 flex gap-1.5 px-3" style={{ bottom: 26 }}>
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{ flex: 1, borderRadius: 8, overflow: "hidden", background: "rgba(255,255,255,0.04)", border: `1px solid ${i === 1 ? a + "44" : "rgba(255,255,255,0.07)"}` }}>
+            <div style={{ height: 28, background: i === 1 ? `${a}2c` : "rgba(255,255,255,0.03)" }} />
+            <div style={{ padding: "5px 7px" }}>
+              <div style={{ height: 6, background: "rgba(255,255,255,0.36)", borderRadius: 2, marginBottom: 4 }} />
+              <div style={{ height: 5, width: "58%", background: "rgba(255,255,255,0.18)", borderRadius: 2 }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      {/* footer */}
+      <div className="absolute bottom-0 left-0 right-0 flex items-center px-3" style={{ height: 24, background: "rgba(0,0,0,0.42)", borderTop: "1px solid rgba(255,255,255,0.05)" }}>
+        <div style={{ width: 40, height: 7, borderRadius: 3, background: `${a}66` }} />
+        <div className="ml-auto flex gap-2.5">
+          {[0, 1, 2].map((i) => <div key={i} style={{ width: 28, height: 5, borderRadius: 2, background: "rgba(255,255,255,0.12)" }} />)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ─── Category badge ─────────────────────────────────────────────────────── */
 
 function CategoryBadge({ cat }: { cat: Category }) {
@@ -431,14 +510,19 @@ function CategoryBadge({ cat }: { cat: Category }) {
 /* ─── Template card ──────────────────────────────────────────────────────── */
 
 function TemplateCard({
-  template, isFav, onToggleFav, onUse,
+  template, isFav, onToggleFav, onUse, onOpenDrawer,
 }: {
   template: Template;
   isFav: boolean;
   onToggleFav: () => void;
   onUse: () => void;
+  onOpenDrawer: () => void;
 }) {
   const m = CATEGORY_META[template.category];
+  const rating = seedRating(template.id);
+  const views  = seedViews(template.id);
+  const isPopular = rating >= 4.7;
+
   return (
     <motion.div
       layout
@@ -446,8 +530,9 @@ function TemplateCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.25 }}
-      className="group relative rounded-2xl overflow-hidden flex flex-col cursor-default transition-all duration-300"
+      className="group relative rounded-2xl overflow-hidden flex flex-col cursor-pointer transition-all duration-300"
       style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border)" }}
+      onClick={onOpenDrawer}
       onMouseEnter={(e) => {
         const el = e.currentTarget as HTMLElement;
         el.style.borderColor = `${m.color}66`;
@@ -463,12 +548,12 @@ function TemplateCard({
     >
       {/* Preview area */}
       <div className="relative overflow-hidden" style={{ aspectRatio: "400/220" }}>
-        <TemplateMockup template={template} />
+        <RichTemplateMockup template={template} />
         {/* Hover overlay */}
         <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center"
           style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(2px)" }}>
           <button
-            onClick={onUse}
+            onClick={(e) => { e.stopPropagation(); onUse(); }}
             className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold font-mono transition-all duration-200"
             style={{ background: template.accentColor, color: "#000", boxShadow: `0 4px 24px ${template.accentColor}55` }}
             onMouseEnter={(e) => { e.currentTarget.style.transform = "scale(1.06)"; e.currentTarget.style.filter = "brightness(1.1)"; }}
@@ -477,8 +562,17 @@ function TemplateCard({
             <Sparkles size={14} />Use Template
           </button>
         </div>
+        {/* Popular badge */}
+        {isPopular && (
+          <div className="absolute top-2.5 left-2.5">
+            <span className="inline-flex items-center gap-1 text-[9px] font-bold font-mono px-2 py-0.5 rounded-full"
+              style={{ background: "rgba(251,191,36,0.25)", color: "#f59e0b", border: "1px solid rgba(251,191,36,0.4)", backdropFilter: "blur(4px)" }}>
+              <Star size={8} fill="#f59e0b" />POPULAR
+            </span>
+          </div>
+        )}
         {/* Premium badge */}
-        {template.isPremium && (
+        {template.isPremium && !isPopular && (
           <div className="absolute top-2.5 left-2.5">
             <span className="inline-flex items-center gap-1 text-[9px] font-bold font-mono px-2 py-0.5 rounded-full"
               style={{ background: "rgba(245,158,11,0.2)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.35)" }}>
@@ -514,12 +608,25 @@ function TemplateCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center justify-between">
           <CategoryBadge cat={template.category} />
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-0.5">
+              {[0,1,2,3,4].map((i) => (
+                <Star key={i} size={9}
+                  fill={i < Math.floor(rating) ? template.accentColor : "none"}
+                  style={{ color: template.accentColor, opacity: i < Math.floor(rating) ? 1 : 0.3 }} />
+              ))}
+              <span className="text-[10px] font-mono ml-0.5" style={{ color: "var(--pg-text-4)" }}>{rating}</span>
+            </div>
+            <div className="flex items-center gap-0.5 text-[10px] font-mono" style={{ color: "var(--pg-text-4)" }}>
+              <Eye size={9} />{views}
+            </div>
+          </div>
         </div>
 
         <button
-          onClick={onUse}
+          onClick={(e) => { e.stopPropagation(); onUse(); }}
           className="mt-auto w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold font-mono transition-all"
           style={{ background: "var(--pg-surface-2)", color: "var(--pg-text-2)", border: "1px solid var(--pg-border-strong)" }}
           onMouseEnter={(e) => {
@@ -537,6 +644,145 @@ function TemplateCard({
         </button>
       </div>
     </motion.div>
+  );
+}
+
+/* ─── Template Drawer ────────────────────────────────────────────────────── */
+
+function TemplateDrawer({
+  template, onClose, onUse,
+}: {
+  template: Template; onClose: () => void; onUse: () => void;
+}) {
+  useEffect(() => {
+    const handle = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", handle);
+    return () => document.removeEventListener("keydown", handle);
+  }, [onClose]);
+
+  const rating = seedRating(template.id);
+  const views  = seedViews(template.id);
+  const palette = deriveColorPalette(template.accentColor);
+  const isPopular = rating >= 4.7;
+
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        className="fixed inset-0 z-40"
+        style={{ background: "rgba(0,0,0,0.65)", backdropFilter: "blur(5px)" }}
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
+        transition={{ type: "spring", stiffness: 310, damping: 32 }}
+        className="fixed right-0 top-0 bottom-0 z-50 flex flex-col overflow-hidden w-full md:w-[440px]"
+        style={{ background: "var(--pg-bg)", borderLeft: "1px solid var(--pg-border)" }}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 shrink-0" style={{ height: 56, borderBottom: "1px solid var(--pg-border)" }}>
+          <div className="flex items-center gap-2">
+            <CategoryBadge cat={template.category} />
+            {isPopular && (
+              <span className="inline-flex items-center gap-1 text-[9px] font-bold font-mono px-2 py-0.5 rounded-full"
+                style={{ background: "rgba(251,191,36,0.2)", color: "#f59e0b", border: "1px solid rgba(251,191,36,0.35)" }}>
+                <Star size={8} fill="#f59e0b" />POPULAR
+              </span>
+            )}
+            {template.isPremium && (
+              <span className="text-[9px] font-bold font-mono px-1.5 py-0.5 rounded"
+                style={{ background: "rgba(245,158,11,0.2)", color: "#f59e0b" }}>PRO</span>
+            )}
+          </div>
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg transition-colors"
+            style={{ color: "var(--pg-text-3)" }}
+            onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; e.currentTarget.style.background = "var(--pg-surface-2)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-3)"; e.currentTarget.style.background = "transparent"; }}>
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto">
+          {/* Rich preview */}
+          <div style={{ aspectRatio: "440/240" }}>
+            <RichTemplateMockup template={template} />
+          </div>
+
+          <div className="p-5 flex flex-col gap-5">
+            {/* Title + stats */}
+            <div>
+              <h2 className="text-lg font-black font-mono mb-2" style={{ color: "var(--pg-text)" }}>{template.title}</h2>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1">
+                  {[0,1,2,3,4].map((i) => (
+                    <Star key={i} size={11}
+                      fill={i < Math.floor(rating) ? template.accentColor : "none"}
+                      style={{ color: template.accentColor }} />
+                  ))}
+                  <span className="text-xs font-mono ml-1" style={{ color: "var(--pg-text-3)" }}>{rating}</span>
+                </div>
+                <div className="flex items-center gap-1 text-xs font-mono" style={{ color: "var(--pg-text-4)" }}>
+                  <Eye size={11} />{views} uses
+                </div>
+              </div>
+            </div>
+
+            {/* Description */}
+            <p className="text-sm leading-relaxed" style={{ color: "var(--pg-text-3)" }}>{template.description}</p>
+
+            {/* Tags */}
+            <div className="flex flex-wrap gap-1.5">
+              {template.tags.map((tag) => (
+                <span key={tag} className="text-[10px] font-mono px-2 py-0.5 rounded-full"
+                  style={{ background: "var(--pg-surface-2)", color: "var(--pg-text-3)", border: "1px solid var(--pg-border)" }}>
+                  #{tag}
+                </span>
+              ))}
+            </div>
+
+            {/* Color palette */}
+            <div>
+              <p className="text-[11px] font-mono mb-3" style={{ color: "var(--pg-text-4)" }}>Color palette</p>
+              <div className="flex gap-3">
+                {palette.map((color, i) => (
+                  <div key={i} className="flex flex-col items-center gap-1.5">
+                    <div className="w-10 h-10 rounded-xl" style={{ background: color, boxShadow: "0 2px 8px rgba(0,0,0,0.25)", border: "1px solid rgba(255,255,255,0.08)" }} />
+                    <span className="text-[9px] font-mono" style={{ color: "var(--pg-text-4)" }}>{color}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Prompt preview */}
+            <div className="rounded-xl p-3" style={{ background: "var(--pg-surface-2)", border: "1px solid var(--pg-border)" }}>
+              <p className="text-[10px] font-mono mb-1.5 uppercase tracking-wider" style={{ color: "var(--pg-text-4)" }}>Starter prompt</p>
+              <p className="text-xs font-mono leading-relaxed line-clamp-3" style={{ color: "var(--pg-text-2)" }}>{template.prompt}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* CTA */}
+        <div className="shrink-0 p-4 flex gap-3" style={{ borderTop: "1px solid var(--pg-border)" }}>
+          <button
+            onClick={onUse}
+            className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold font-mono transition-all"
+            style={{ background: template.accentColor, color: "#000", boxShadow: `0 0 24px ${template.accentColor}44` }}
+            onMouseEnter={(e) => { e.currentTarget.style.filter = "brightness(1.08)"; e.currentTarget.style.transform = "translateY(-1px)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.filter = "none"; e.currentTarget.style.transform = "translateY(0)"; }}>
+            <Sparkles size={14} />Use Template
+          </button>
+          <button
+            onClick={onClose}
+            className="px-4 py-3 rounded-xl text-sm font-mono transition-all"
+            style={{ background: "var(--pg-surface-2)", color: "var(--pg-text-2)", border: "1px solid var(--pg-border-strong)" }}
+            onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--pg-border-strong)"; e.currentTarget.style.color = "var(--pg-text)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-2)"; }}>
+            Close
+          </button>
+        </div>
+      </motion.div>
+    </>
   );
 }
 
@@ -569,15 +815,24 @@ function CategoryPill({
 
 /* ─── Main page ──────────────────────────────────────────────────────────── */
 
+type SortOrder = "featured" | "newest" | "popular" | "az";
+
 export default function TemplatesPage() {
   const [, setLocation] = useLocation();
   const { isAuthenticated, login } = useAuth();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<Category | "All" | "Favorites">("All");
   const [favorites, setFavorites] = useState<Set<string>>(loadFavorites);
+  const [sort, setSort] = useState<SortOrder>("featured");
+  const [drawerTemplate, setDrawerTemplate] = useState<Template | null>(null);
+  const [showSkeleton, setShowSkeleton] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { document.title = "Templates — PromptOS"; }, []);
+  useEffect(() => {
+    const t = setTimeout(() => setShowSkeleton(false), 300);
+    return () => clearTimeout(t);
+  }, []);
 
   const filteredTemplates = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -614,6 +869,14 @@ export default function TemplatesPage() {
     return counts;
   }, [search, favorites]);
 
+  const sortedTemplates = useMemo(() => {
+    const arr = [...filteredTemplates];
+    if (sort === "popular") return arr.sort((a, b) => seedRating(b.id) - seedRating(a.id));
+    if (sort === "az")      return arr.sort((a, b) => a.title.localeCompare(b.title));
+    if (sort === "newest")  return arr.reverse();
+    return arr;
+  }, [filteredTemplates, sort]);
+
   const toggleFavorite = (id: string) => {
     setFavorites((prev) => {
       const next = new Set(prev);
@@ -631,7 +894,19 @@ export default function TemplatesPage() {
   const clearSearch = () => { setSearch(""); inputRef.current?.focus(); };
 
   return (
-    <div className="min-h-[100dvh] w-full flex flex-col font-sans" style={{ background: "var(--pg-bg)", color: "var(--pg-text)" }}>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      className="min-h-[100dvh] w-full flex flex-col font-sans" style={{ background: "var(--pg-bg)", color: "var(--pg-text)" }}>
+
+      {/* Template detail drawer */}
+      <AnimatePresence>
+        {drawerTemplate && (
+          <TemplateDrawer
+            template={drawerTemplate}
+            onClose={() => setDrawerTemplate(null)}
+            onUse={() => { handleUse(drawerTemplate); setDrawerTemplate(null); }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* ── Nav ─────────────────────────────────────────────────────────────── */}
       <nav className="sticky top-0 z-20 flex items-center justify-between px-5 h-14 border-b shrink-0"
@@ -776,12 +1051,12 @@ export default function TemplatesPage() {
 
       {/* ── Grid ─────────────────────────────────────────────────────────────── */}
       <div className="flex-1 w-full max-w-7xl mx-auto px-4 py-8">
-        {/* Results count */}
-        <div className="flex items-center justify-between mb-6">
+        {/* Results count + sort */}
+        <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
           <p className="text-xs font-mono" style={{ color: "var(--pg-text-4)" }}>
-            {filteredTemplates.length === 0
+            {sortedTemplates.length === 0
               ? "No templates found"
-              : <>{filteredTemplates.length} template{filteredTemplates.length !== 1 ? "s" : ""}
+              : <>{sortedTemplates.length} template{sortedTemplates.length !== 1 ? "s" : ""}
                 {activeCategory !== "All" && activeCategory !== "Favorites" && (
                   <> in <span style={{ color: "var(--pg-accent)" }}>{activeCategory}</span></>
                 )}
@@ -789,34 +1064,68 @@ export default function TemplatesPage() {
               </>
             }
           </p>
-          {(search || activeCategory !== "All") && (
-            <button onClick={() => { setSearch(""); setActiveCategory("All"); }}
-              className="text-xs font-mono transition-colors flex items-center gap-1"
-              style={{ color: "var(--pg-text-4)" }}
-              onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-accent)"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-4)"; }}>
-              <X size={11} />Clear filters
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            {(search || activeCategory !== "All") && (
+              <button onClick={() => { setSearch(""); setActiveCategory("All"); }}
+                className="text-xs font-mono transition-colors flex items-center gap-1"
+                style={{ color: "var(--pg-text-4)" }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-accent)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-4)"; }}>
+                <X size={11} />Clear filters
+              </button>
+            )}
+            <div className="flex items-center gap-1.5">
+              <SortAsc size={12} style={{ color: "var(--pg-text-4)" }} />
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortOrder)}
+                className="text-xs font-mono px-2.5 py-1.5 rounded-lg cursor-pointer outline-none transition-all"
+                style={{ background: "var(--pg-surface)", color: "var(--pg-text-2)", border: "1px solid var(--pg-border)" }}>
+                <option value="featured">Featured</option>
+                <option value="newest">Newest</option>
+                <option value="popular">Most Popular</option>
+                <option value="az">A–Z</option>
+              </select>
+            </div>
+          </div>
         </div>
 
+        {/* Skeleton loading */}
+        {showSkeleton && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="rounded-2xl overflow-hidden flex flex-col"
+                style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border)" }}>
+                <div style={{ aspectRatio: "400/220", background: `linear-gradient(90deg, var(--pg-surface-2) 25%, var(--pg-surface-alt) 50%, var(--pg-surface-2) 75%)`, backgroundSize: "400% 100%", animation: "pg-shimmer 1.6s linear infinite" } as React.CSSProperties} />
+                <div className="p-4 flex flex-col gap-3">
+                  <div className="h-3.5 rounded w-3/4" style={{ background: "var(--pg-surface-2)" }} />
+                  <div className="h-2.5 rounded w-full" style={{ background: "var(--pg-surface-2)" }} />
+                  <div className="h-2.5 rounded w-2/3" style={{ background: "var(--pg-surface-2)" }} />
+                  <div className="h-7 rounded-xl mt-2" style={{ background: "var(--pg-surface-2)" }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
         <AnimatePresence mode="popLayout">
-          {filteredTemplates.length > 0 ? (
+          {!showSkeleton && sortedTemplates.length > 0 ? (
             <motion.div
               key="grid"
               className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"
             >
-              {filteredTemplates.map((template) => (
+              {sortedTemplates.map((template) => (
                 <TemplateCard
                   key={template.id}
                   template={template}
                   isFav={favorites.has(template.id)}
                   onToggleFav={() => toggleFavorite(template.id)}
                   onUse={() => handleUse(template)}
+                  onOpenDrawer={() => setDrawerTemplate(template)}
                 />
               ))}
             </motion.div>
-          ) : (
+          ) : !showSkeleton ? (
             <motion.div
               key="empty"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -848,7 +1157,7 @@ export default function TemplatesPage() {
                 Show all templates
               </button>
             </motion.div>
-          )}
+          ) : null}
         </AnimatePresence>
       </div>
 
@@ -873,6 +1182,6 @@ export default function TemplatesPage() {
           <Sparkles size={15} />Generate from scratch
         </button>
       </section>
-    </div>
+    </motion.div>
   );
 }
