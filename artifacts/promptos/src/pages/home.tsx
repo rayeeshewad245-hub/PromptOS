@@ -288,6 +288,7 @@ export default function Home() {
       setIsGenerating(false);
       const updated = saveToHistory({ prompt, siteType: type, html });
       setHistory(updated);
+      setRecentPrompts(updated.map((e) => e.prompt));
       setTimeout(() => { previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 100);
     }, 1400);
   };

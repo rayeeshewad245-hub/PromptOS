@@ -5,10 +5,11 @@ import {
   Terminal, Search, Heart, Sparkles, ArrowLeft,
   Building2, ShoppingBag, Palette, UtensilsCrossed, MapPin,
   Brain, BookOpen, GraduationCap, HeartPulse, Zap, X,
-  Star, ChevronRight, Layers, SortAsc, Eye,
+  Star, ChevronRight, Layers, SortAsc, Eye, Loader2,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@workspace/replit-auth-web";
+import { generateWebsite, detectSiteType } from "@/lib/generate-website";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
@@ -654,6 +655,8 @@ function TemplateDrawer({
 }: {
   template: Template; onClose: () => void; onUse: () => void;
 }) {
+  const [previewing, setPreviewing] = useState(false);
+
   useEffect(() => {
     const handle = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", handle);
@@ -664,6 +667,18 @@ function TemplateDrawer({
   const views  = seedViews(template.id);
   const palette = deriveColorPalette(template.accentColor);
   const isPopular = rating >= 4.7;
+
+  const handlePreview = () => {
+    setPreviewing(true);
+    setTimeout(() => {
+      const siteType = detectSiteType(template.prompt);
+      const html = generateWebsite(template.prompt, siteType);
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank");
+      setPreviewing(false);
+    }, 50);
+  };
 
   return (
     <>
@@ -763,22 +778,35 @@ function TemplateDrawer({
         </div>
 
         {/* CTA */}
-        <div className="shrink-0 p-4 flex gap-3" style={{ borderTop: "1px solid var(--pg-border)" }}>
+        <div className="shrink-0 p-4 flex flex-col gap-2.5" style={{ borderTop: "1px solid var(--pg-border)" }}>
+          <div className="flex gap-2.5">
+            <button
+              onClick={onUse}
+              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold font-mono transition-all"
+              style={{ background: template.accentColor, color: "#000", boxShadow: `0 0 24px ${template.accentColor}44` }}
+              onMouseEnter={(e) => { e.currentTarget.style.filter = "brightness(1.08)"; e.currentTarget.style.transform = "translateY(-1px)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.filter = "none"; e.currentTarget.style.transform = "translateY(0)"; }}>
+              <Sparkles size={14} />Use Template
+            </button>
+            <button
+              onClick={onClose}
+              className="px-4 py-3 rounded-xl text-sm font-mono transition-all"
+              style={{ background: "var(--pg-surface-2)", color: "var(--pg-text-2)", border: "1px solid var(--pg-border-strong)" }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-2)"; }}>
+              Close
+            </button>
+          </div>
           <button
-            onClick={onUse}
-            className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold font-mono transition-all"
-            style={{ background: template.accentColor, color: "#000", boxShadow: `0 0 24px ${template.accentColor}44` }}
-            onMouseEnter={(e) => { e.currentTarget.style.filter = "brightness(1.08)"; e.currentTarget.style.transform = "translateY(-1px)"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.filter = "none"; e.currentTarget.style.transform = "translateY(0)"; }}>
-            <Sparkles size={14} />Use Template
-          </button>
-          <button
-            onClick={onClose}
-            className="px-4 py-3 rounded-xl text-sm font-mono transition-all"
-            style={{ background: "var(--pg-surface-2)", color: "var(--pg-text-2)", border: "1px solid var(--pg-border-strong)" }}
-            onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--pg-border-strong)"; e.currentTarget.style.color = "var(--pg-text)"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-2)"; }}>
-            Close
+            onClick={handlePreview}
+            disabled={previewing}
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-mono transition-all disabled:opacity-50"
+            style={{ background: "var(--pg-surface-2)", color: "var(--pg-text-3)", border: "1px solid var(--pg-border)" }}
+            onMouseEnter={(e) => { if (!previewing) { e.currentTarget.style.color = "var(--pg-accent)"; e.currentTarget.style.borderColor = "var(--pg-accent-border)"; } }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-3)"; e.currentTarget.style.borderColor = "var(--pg-border)"; }}>
+            {previewing
+              ? <><Loader2 size={12} className="animate-spin" />Generating preview…</>
+              : <><Eye size={12} />Preview live demo</>}
           </button>
         </div>
       </motion.div>
