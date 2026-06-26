@@ -3,11 +3,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme";
+import { OnboardingModal } from "@/components/onboarding-modal";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import SharePage from "@/pages/share";
 import Dashboard from "@/pages/dashboard";
 import TemplatesPage from "@/pages/templates";
+import SettingsPage from "@/pages/settings";
+import WizardPage from "@/pages/wizard";
+import MediaPage from "@/pages/media";
 
 const queryClient = new QueryClient();
 
@@ -18,6 +22,9 @@ function Router() {
       <Route path="/s/:id" component={SharePage} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/templates" component={TemplatesPage} />
+      <Route path="/settings" component={SettingsPage} />
+      <Route path="/wizard" component={WizardPage} />
+      <Route path="/media" component={MediaPage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -30,6 +37,7 @@ function App() {
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <Router />
+            <OnboardingModal />
           </WouterRouter>
           <Toaster />
         </TooltipProvider>

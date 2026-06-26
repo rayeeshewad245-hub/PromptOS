@@ -8,7 +8,7 @@ import {
   ArrowLeft, Eye, Pencil, Link, FolderArchive, Check, X, Search,
   LayoutGrid, List, SlidersHorizontal, ChevronDown, Plus, Monitor,
   FileCode2, Star, Copy, Settings, User, Clock, BarChart3,
-  Sun, Moon, Shield, Download, ChevronRight, Layers2,
+  Sun, Moon, Shield, Download, ChevronRight, Layers2, Wand2, ImageIcon,
 } from "lucide-react";
 import BrowserMockup from "@/components/browser-mockup";
 import SourcePanel from "@/components/source-panel";
@@ -885,6 +885,12 @@ function SettingsSection({ sites }: { sites: SavedSite[] }) {
 /* ─── Sidebar nav (desktop) ──────────────────────────────────────────────── */
 
 function SideNav({ active, onChange, counts }: { active: DashSection; onChange: (s: DashSection) => void; counts: Record<DashSection, number | null> }) {
+  const [, setLocation] = useLocation();
+  const tools = [
+    { icon: Wand2,     label: "Create Wizard",  path: "/wizard" },
+    { icon: ImageIcon, label: "Media Library",  path: "/media" },
+    { icon: Settings,  label: "Settings",       path: "/settings" },
+  ];
   return (
     <aside className="hidden md:flex flex-col w-52 shrink-0 py-4 px-3 gap-1" style={{ borderRight: "1px solid var(--pg-border)", background: "var(--pg-bg)" }}>
       <p className="text-[10px] font-mono uppercase tracking-widest px-2 mb-2" style={{ color: "var(--pg-text-4)" }}>Navigation</p>
@@ -908,6 +914,20 @@ function SideNav({ active, onChange, counts }: { active: DashSection; onChange: 
           </button>
         );
       })}
+      <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--pg-border)" }}>
+        <p className="text-[10px] font-mono uppercase tracking-widest px-2 mb-2" style={{ color: "var(--pg-text-4)" }}>Tools</p>
+        {tools.map(({ icon: Icon, label, path }) => (
+          <button key={path} onClick={() => setLocation(path)}
+            className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-mono transition-all text-left w-full"
+            style={{ color: "var(--pg-text-2)", background: "transparent", border: "1px solid transparent" }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pg-surface-2)"; e.currentTarget.style.color = "var(--pg-text)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--pg-text-2)"; }}>
+            <Icon size={14} />
+            <span>{label}</span>
+            <ChevronRight size={11} className="ml-auto" style={{ color: "var(--pg-text-4)" }} />
+          </button>
+        ))}
+      </div>
     </aside>
   );
 }
