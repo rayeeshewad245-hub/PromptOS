@@ -335,9 +335,9 @@ export default function Home() {
               </button>
             )}
 
-            {/* CTA */}
+            {/* CTA — hidden on mobile to avoid nav overflow */}
             <button onClick={scrollToGenerator}
-              className="text-xs font-mono font-semibold px-4 py-1.5 rounded-lg transition-all"
+              className="hidden sm:block text-xs font-mono font-semibold px-4 py-1.5 rounded-lg transition-all"
               style={{ background: "var(--pg-accent)", color: "#000" }}
               onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pg-accent-hover)"; }}
               onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pg-accent)"; }}>

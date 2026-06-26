@@ -173,6 +173,12 @@ function EditModal({ site, onSave, onClose }: {
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
 
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape" && !saving) onClose(); };
+    document.addEventListener("keydown", h);
+    return () => document.removeEventListener("keydown", h);
+  }, [saving, onClose]);
+
   const handle = async () => {
     if (!prompt.trim() || saving) return;
     setSaving(true);
@@ -259,6 +265,7 @@ function PreviewPanel({ site, onClose, onEdit, onDelete, deleting, isFavorite, o
   const [sharing, setSharing] = useState(false);
   const [shared, setShared] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
+  const [openingShare, setOpeningShare] = useState(false);
 
   const doShare = async () => {
     if (sharing) return;
@@ -287,6 +294,18 @@ function PreviewPanel({ site, onClose, onEdit, onDelete, deleting, isFavorite, o
       const a = document.createElement("a"); a.href = url; a.download = `${slug}-${now.toISOString().slice(0, 10)}.zip`; a.click();
       URL.revokeObjectURL(url);
     } catch {} finally { setExportingZip(false); }
+  };
+
+  const doOpenShare = async () => {
+    if (openingShare) return;
+    setOpeningShare(true);
+    try {
+      const res = await fetch("/api/shares", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html: site.html, prompt: site.prompt, siteType: site.siteType }) });
+      if (!res.ok) throw new Error();
+      const { id } = await res.json() as { id: string };
+      window.open(`/s/${id}`, "_blank", "noopener,noreferrer");
+    } catch { console.error("Failed to open share link"); }
+    finally { setOpeningShare(false); }
   };
 
   return (
@@ -336,13 +355,13 @@ function PreviewPanel({ site, onClose, onEdit, onDelete, deleting, isFavorite, o
         <IconBtn icon={duplicating ? Loader2 : Copy}   label="Duplicate"    onClick={(e) => { e.stopPropagation(); onDuplicate(); }} disabled={duplicating} />
         <IconBtn icon={sharing ? Loader2 : shared ? Check : Link} label={shared ? "Copied!" : "Share"} onClick={doShare} active={shared} />
         <IconBtn icon={exportingZip ? Loader2 : FolderArchive} label="Export ZIP" onClick={doExportZip} disabled={exportingZip} />
-        <a href={`/s/${site.id}`} target="_blank" rel="noopener noreferrer" title="Open share page"
-          className="flex items-center justify-center w-7 h-7 rounded-lg transition-all"
+        <button onClick={doOpenShare} disabled={openingShare} title="Open share page in new tab"
+          className="flex items-center justify-center w-7 h-7 rounded-lg transition-all disabled:opacity-50"
           style={{ color: "var(--pg-text-3)", border: "1px solid transparent" }}
-          onMouseEnter={(e) => { const el = e.currentTarget; el.style.color = "var(--pg-accent)"; el.style.background = "var(--pg-accent-dim)"; el.style.borderColor = "var(--pg-accent-border)"; }}
+          onMouseEnter={(e) => { if (!openingShare) { const el = e.currentTarget; el.style.color = "var(--pg-accent)"; el.style.background = "var(--pg-accent-dim)"; el.style.borderColor = "var(--pg-accent-border)"; } }}
           onMouseLeave={(e) => { const el = e.currentTarget; el.style.color = "var(--pg-text-3)"; el.style.background = "transparent"; el.style.borderColor = "transparent"; }}>
-          <ExternalLink size={13} />
-        </a>
+          {openingShare ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />}
+        </button>
         <div className="flex-1" />
         <DeleteBtn onClick={onDelete} loading={deleting} />
       </div>
@@ -428,8 +447,8 @@ function SiteCard({ site, isActive, isFavorite, onPreview, onEdit, onDelete, onF
             </span>
           </div>
 
-          {/* Actions — visible on hover / always on mobile */}
-          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+          {/* Actions — hover on desktop, always visible on mobile */}
+          <div className="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
             {/* Favorite star */}
             <button onClick={(e) => { e.stopPropagation(); onFavorite(); }} title={isFavorite ? "Unfavorite" : "Favorite"}
               className="flex items-center justify-center w-7 h-7 rounded-lg transition-all"
@@ -487,7 +506,7 @@ function SiteRow({ site, isActive, isFavorite, onPreview, onEdit, onDelete, onFa
       <span className="text-[10px] font-mono shrink-0 hidden sm:block" style={{ color: "var(--pg-text-4)" }}>
         {new Date(site.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" })}
       </span>
-      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+      <div className="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
         <IconBtn icon={Eye}    label="Preview"   onClick={(e) => { e.stopPropagation(); onPreview(); }} active={isActive} />
         <IconBtn icon={Pencil} label="Edit"      onClick={(e) => { e.stopPropagation(); onEdit(); }} />
         <IconBtn icon={duplicating ? Loader2 : Copy} label="Duplicate" onClick={(e) => { e.stopPropagation(); onDuplicate(); }} disabled={duplicating} />
@@ -515,7 +534,10 @@ function SitesView({
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [sort, setSort] = useState<SortOrder>("newest");
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    try { return (localStorage.getItem("pg_view_mode") as ViewMode) ?? "grid"; }
+    catch { return "grid"; }
+  });
   const [typeOpen, setTypeOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
 
@@ -603,7 +625,7 @@ function SitesView({
         {/* View toggle */}
         <div className="ml-auto flex items-center gap-0.5 rounded-lg p-0.5" style={{ background: "var(--pg-surface-2)", border: "1px solid var(--pg-border)" }}>
           {([["grid", LayoutGrid], ["list", List]] as [ViewMode, React.ElementType][]).map(([m, Icon]) => (
-            <button key={m} onClick={() => setViewMode(m)}
+            <button key={m} onClick={() => { setViewMode(m); try { localStorage.setItem("pg_view_mode", m); } catch {} }}
               className="flex items-center justify-center w-7 h-7 rounded-md transition-all"
               style={{ background: viewMode === m ? "var(--pg-surface)" : "transparent", color: viewMode === m ? "var(--pg-accent)" : "var(--pg-text-3)", border: viewMode === m ? "1px solid var(--pg-border)" : "1px solid transparent" }}>
               <Icon size={13} />
@@ -924,6 +946,18 @@ function MobilePreviewModal({ site, onClose, onEdit, onDelete, deleting, isFavor
   site: SavedSite; onClose: () => void; onEdit: () => void; onDelete: () => void; deleting: boolean;
   isFavorite: boolean; onFavorite: () => void; onDuplicate: () => void; duplicating: boolean;
 }) {
+  const [openingShare, setOpeningShare] = useState(false);
+  const doOpenShare = async () => {
+    if (openingShare) return;
+    setOpeningShare(true);
+    try {
+      const res = await fetch("/api/shares", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html: site.html, prompt: site.prompt, siteType: site.siteType }) });
+      if (!res.ok) throw new Error();
+      const { id } = await res.json() as { id: string };
+      window.open(`/s/${id}`, "_blank", "noopener,noreferrer");
+    } catch { console.error("Failed to open share link"); }
+    finally { setOpeningShare(false); }
+  };
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex flex-col md:hidden"
@@ -954,11 +988,11 @@ function MobilePreviewModal({ site, onClose, onEdit, onDelete, deleting, isFavor
           style={{ color: "var(--pg-text-2)", background: "var(--pg-surface-2)", borderColor: "var(--pg-border)" }}>
           {duplicating ? <Loader2 size={12} className="animate-spin" /> : <Copy size={12} />}Duplicate
         </button>
-        <a href={`/s/${site.id}`} target="_blank" rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border"
+        <button onClick={doOpenShare} disabled={openingShare}
+          className="flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border disabled:opacity-50"
           style={{ color: "var(--pg-text-2)", background: "var(--pg-surface-2)", borderColor: "var(--pg-border)" }}>
-          <ExternalLink size={12} />Open
-        </a>
+          {openingShare ? <Loader2 size={12} className="animate-spin" /> : <ExternalLink size={12} />}Open
+        </button>
         <button onClick={onDelete} disabled={deleting} className="flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border ml-auto disabled:opacity-50"
           style={{ color: "#ef4444", background: "rgba(239,68,68,0.08)", borderColor: "rgba(239,68,68,0.3)" }}>
           {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}Delete
