@@ -14,23 +14,18 @@ import SourcePanel from "@/components/source-panel";
 import HistoryPanel from "@/components/history-panel";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { generateWebsite } from "@/lib/generate-website";
 import { loadHistory, saveToHistory, type HistoryEntry } from "@/lib/history";
 
 type OutputTab = "preview" | "source";
 
-const ACCENT = "#00ff66";
-const ACCENT_DIM = "#00ff6618";
-const ACCENT_BORDER = "#00ff6630";
-
-/* ─── small helpers ─────────────────────────────────────────────────────── */
+/* ─── sub-components ─────────────────────────────────────────────────────── */
 
 function GreenBadge({ children }: { children: React.ReactNode }) {
   return (
-    <span
-      className="inline-flex items-center gap-1.5 text-[11px] font-semibold font-mono px-3 py-1 rounded-full"
-      style={{ background: ACCENT_DIM, color: ACCENT, border: `1px solid ${ACCENT_BORDER}` }}
-    >
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold font-mono px-3 py-1 rounded-full"
+      style={{ background: "var(--pg-accent-dim)", color: "var(--pg-accent)", border: "1px solid var(--pg-accent-border)" }}>
       {children}
     </span>
   );
@@ -38,56 +33,41 @@ function GreenBadge({ children }: { children: React.ReactNode }) {
 
 function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a
-      href={href}
-      className="text-sm font-mono text-zinc-400 hover:text-white transition-colors"
-    >
+    <a href={href} className="text-sm font-mono transition-colors"
+      style={{ color: "var(--pg-text-3)" }}
+      onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; }}
+      onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-3)"; }}>
       {children}
     </a>
   );
 }
 
-function FeatureCard({
-  icon, title, description,
-}: { icon: React.ReactNode; title: string; description: string }) {
+function FeatureCard({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5 }}
-      className="rounded-2xl p-6 flex flex-col gap-3 group hover:border-[#00ff6640] transition-colors"
-      style={{ background: "#0a0a0a", border: "1px solid #1a1a1a" }}
+    <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
+      className="rounded-2xl p-6 flex flex-col gap-3 transition-colors"
+      style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border)" }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "var(--pg-accent-border)"; }}
+      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "var(--pg-border)"; }}
     >
-      <div
-        className="w-10 h-10 rounded-xl flex items-center justify-center text-[#00ff66]"
-        style={{ background: ACCENT_DIM, border: `1px solid ${ACCENT_BORDER}` }}
-      >
+      <div className="w-10 h-10 rounded-xl flex items-center justify-center"
+        style={{ background: "var(--pg-accent-dim)", border: "1px solid var(--pg-accent-border)", color: "var(--pg-accent)" }}>
         {icon}
       </div>
-      <h3 className="text-sm font-bold text-white">{title}</h3>
-      <p className="text-sm text-zinc-500 leading-relaxed">{description}</p>
+      <h3 className="text-sm font-bold" style={{ color: "var(--pg-text)" }}>{title}</h3>
+      <p className="text-sm leading-relaxed" style={{ color: "var(--pg-text-4)" }}>{description}</p>
     </motion.div>
   );
 }
 
-function PricingCard({
-  tier, price, description, features, highlighted, cta, onCta,
-}: {
+function PricingCard({ tier, price, description, features, highlighted, cta, onCta }: {
   tier: string; price: string; description: string; features: string[];
   highlighted?: boolean; cta: string; onCta: () => void;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5 }}
+    <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
       className="rounded-2xl p-6 flex flex-col gap-5 relative"
-      style={{
-        background: highlighted ? "#0d1a0f" : "#0a0a0a",
-        border: highlighted ? `1px solid ${ACCENT_BORDER}` : "1px solid #1a1a1a",
-      }}
+      style={{ background: highlighted ? "var(--pg-accent-card-bg)" : "var(--pg-surface)", border: highlighted ? "1px solid var(--pg-accent-border)" : "1px solid var(--pg-border)" }}
     >
       {highlighted && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -95,74 +75,53 @@ function PricingCard({
         </div>
       )}
       <div>
-        <p className="text-xs font-mono text-zinc-500 mb-2">{tier}</p>
+        <p className="text-xs font-mono mb-2" style={{ color: "var(--pg-text-4)" }}>{tier}</p>
         <div className="flex items-end gap-1">
-          <span className="text-3xl font-black text-white">{price}</span>
-          {price !== "Free" && <span className="text-zinc-500 text-sm mb-1">/mo</span>}
+          <span className="text-3xl font-black" style={{ color: "var(--pg-text)" }}>{price}</span>
+          {price !== "Free" && <span className="text-sm mb-1" style={{ color: "var(--pg-text-4)" }}>/mo</span>}
         </div>
-        <p className="text-sm text-zinc-500 mt-2">{description}</p>
+        <p className="text-sm mt-2" style={{ color: "var(--pg-text-4)" }}>{description}</p>
       </div>
       <ul className="flex flex-col gap-2.5">
         {features.map((f) => (
-          <li key={f} className="flex items-start gap-2 text-sm text-zinc-300">
-            <Check size={14} className="shrink-0 mt-0.5" style={{ color: ACCENT }} />
+          <li key={f} className="flex items-start gap-2 text-sm" style={{ color: "var(--pg-text-2)" }}>
+            <Check size={14} className="shrink-0 mt-0.5" style={{ color: "var(--pg-accent)" }} />
             {f}
           </li>
         ))}
       </ul>
-      <button
-        onClick={onCta}
+      <button onClick={onCta}
         className="w-full py-2.5 rounded-xl text-sm font-semibold font-mono transition-all"
-        style={
-          highlighted
-            ? { background: ACCENT, color: "#000" }
-            : { background: "#1a1a1a", color: "#a1a1aa", border: "1px solid #27272a" }
-        }
-        onMouseEnter={(e) => {
-          if (!highlighted) {
-            (e.currentTarget as HTMLElement).style.color = "#fff";
-          }
-        }}
-        onMouseLeave={(e) => {
-          if (!highlighted) {
-            (e.currentTarget as HTMLElement).style.color = "#a1a1aa";
-          }
-        }}
-      >
+        style={highlighted
+          ? { background: "var(--pg-accent)", color: "#000" }
+          : { background: "var(--pg-surface-2)", color: "var(--pg-text-3)", border: "1px solid var(--pg-border-strong)" }}
+        onMouseEnter={(e) => { if (!highlighted) e.currentTarget.style.color = "var(--pg-text)"; else e.currentTarget.style.background = "var(--pg-accent-hover)"; }}
+        onMouseLeave={(e) => { if (!highlighted) e.currentTarget.style.color = "var(--pg-text-3)"; else e.currentTarget.style.background = "var(--pg-accent)"; }}>
         {cta}
       </button>
     </motion.div>
   );
 }
 
-function TestimonialCard({
-  quote, name, role, avatar,
-}: { quote: string; name: string; role: string; avatar: string }) {
+function TestimonialCard({ quote, name, role, avatar }: { quote: string; name: string; role: string; avatar: string }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5 }}
+    <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
       className="rounded-2xl p-6 flex flex-col gap-4"
-      style={{ background: "#0a0a0a", border: "1px solid #1a1a1a" }}
-    >
+      style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border)" }}>
       <div className="flex gap-0.5">
         {[...Array(5)].map((_, i) => (
-          <Star key={i} size={13} fill={ACCENT} style={{ color: ACCENT }} />
+          <Star key={i} size={13} fill="var(--pg-accent)" style={{ color: "var(--pg-accent)" }} />
         ))}
       </div>
-      <p className="text-sm text-zinc-300 leading-relaxed">"{quote}"</p>
+      <p className="text-sm leading-relaxed" style={{ color: "var(--pg-text-2)" }}>"{quote}"</p>
       <div className="flex items-center gap-3">
-        <div
-          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold font-mono"
-          style={{ background: ACCENT_DIM, color: ACCENT, border: `1px solid ${ACCENT_BORDER}` }}
-        >
+        <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold font-mono"
+          style={{ background: "var(--pg-accent-dim)", color: "var(--pg-accent)", border: "1px solid var(--pg-accent-border)" }}>
           {avatar}
         </div>
         <div>
-          <p className="text-sm font-semibold text-white">{name}</p>
-          <p className="text-xs text-zinc-500">{role}</p>
+          <p className="text-sm font-semibold" style={{ color: "var(--pg-text)" }}>{name}</p>
+          <p className="text-xs" style={{ color: "var(--pg-text-4)" }}>{role}</p>
         </div>
       </div>
     </motion.div>
@@ -172,29 +131,15 @@ function TestimonialCard({
 function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div
-      className="border-b cursor-pointer"
-      style={{ borderColor: "#1a1a1a" }}
-      onClick={() => setOpen((v) => !v)}
-    >
+    <div className="border-b cursor-pointer" style={{ borderColor: "var(--pg-border)" }} onClick={() => setOpen((v) => !v)}>
       <div className="flex items-center justify-between py-5 gap-4">
-        <span className="text-sm font-semibold text-white">{q}</span>
-        <ChevronDown
-          size={16}
-          className="shrink-0 text-zinc-500 transition-transform"
-          style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}
-        />
+        <span className="text-sm font-semibold" style={{ color: "var(--pg-text)" }}>{q}</span>
+        <ChevronDown size={16} className="shrink-0 transition-transform" style={{ color: "var(--pg-text-3)", transform: open ? "rotate(180deg)" : "rotate(0deg)" }} />
       </div>
       <AnimatePresence>
         {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
-          >
-            <p className="text-sm text-zinc-400 leading-relaxed pb-5">{a}</p>
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+            <p className="text-sm leading-relaxed pb-5" style={{ color: "var(--pg-text-3)" }}>{a}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -202,44 +147,37 @@ function FaqItem({ q, a }: { q: string; a: string }) {
   );
 }
 
-function TabButton({
-  active, onClick, icon, label, testId,
-}: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; testId: string }) {
+function TabButton({ active, onClick, icon, label, testId }: {
+  active: boolean; onClick: () => void; icon: React.ReactNode; label: string; testId: string;
+}) {
   return (
-    <button
-      onClick={onClick}
-      data-testid={testId}
+    <button onClick={onClick} data-testid={testId}
       className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono font-medium transition-all"
       style={{
-        background: active ? "#18181b" : "transparent",
-        color: active ? ACCENT : "#71717a",
-        border: active ? "1px solid #27272a" : "1px solid transparent",
-      }}
-    >
-      {icon}
-      {label}
+        background: active ? "var(--pg-surface-2)" : "transparent",
+        color: active ? "var(--pg-accent)" : "var(--pg-text-3)",
+        border: active ? "1px solid var(--pg-border-strong)" : "1px solid transparent",
+      }}>
+      {icon}{label}
     </button>
   );
 }
 
-/* ─── main page ─────────────────────────────────────────────────────────── */
+/* ─── main page ──────────────────────────────────────────────────────────── */
 
 export default function Home() {
   const { isAuthenticated, login } = useAuth();
   const [, setLocation] = useLocation();
 
-  // generator state
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedHtml, setGeneratedHtml] = useState<string | null>(null);
   const [siteType, setSiteType] = useState("");
   const [activeTab, setActiveTab] = useState<OutputTab>("preview");
 
-  // panels
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
 
-  // action states
   const [sharing, setSharing] = useState(false);
   const [shareSuccess, setShareSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -260,18 +198,14 @@ export default function Home() {
     setActiveTab("preview");
     setTimeout(() => {
       const html = generateWebsite(prompt);
-      const typeMatch = prompt.toLowerCase().match(
-        /restaurant|café|portfolio|shop|store|blog|agency|saas|startup/
-      );
+      const typeMatch = prompt.toLowerCase().match(/restaurant|café|portfolio|shop|store|blog|agency|saas|startup/);
       const type = typeMatch ? typeMatch[0] : "landing page";
       setGeneratedHtml(html);
       setSiteType(type);
       setIsGenerating(false);
       const updated = saveToHistory({ prompt, siteType: type, html });
       setHistory(updated);
-      setTimeout(() => {
-        previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 100);
+      setTimeout(() => { previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 100);
     }, 1400);
   };
 
@@ -280,16 +214,11 @@ export default function Home() {
     setGeneratedHtml(entry.html);
     setSiteType(entry.siteType);
     setActiveTab("preview");
-    setTimeout(() => {
-      previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 150);
+    setTimeout(() => { previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 150);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      handleGenerate();
-    }
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleGenerate(); }
   };
 
   const handleExportZip = async () => {
@@ -301,13 +230,10 @@ export default function Home() {
       const now = new Date();
       zip.file("index.html", generatedHtml);
       zip.file("metadata.json", JSON.stringify({ prompt, siteType, generatedAt: now.toISOString(), generator: "PromptOS", version: "1.0" }, null, 2));
-      zip.file("README.txt", [`PromptOS Export`, `===============`, ``, `Site type : ${siteType}`, `Generated : ${now.toLocaleString()}`, ``, `Prompt`, `------`, prompt, ``, `Files`, `-----`, `  index.html   — open in any browser`, `  metadata.json — generation metadata`, `  README.txt   — this file`, ``, `Built with PromptOS · promptos.app`].join("\n"));
+      zip.file("README.txt", ["PromptOS Export", "===============", "", `Site type : ${siteType}`, `Generated : ${now.toLocaleString()}`, "", "Prompt", "------", prompt, "", "Files", "-----", "  index.html   — open in any browser", "  metadata.json — generation metadata", "  README.txt   — this file", "", "Built with PromptOS · promptos.app"].join("\n"));
       const content = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(content);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${slug}-${now.toISOString().slice(0, 10)}.zip`;
-      a.click();
+      const a = document.createElement("a"); a.href = url; a.download = `${slug}-${now.toISOString().slice(0, 10)}.zip`; a.click();
       URL.revokeObjectURL(url);
     } catch (err) { console.error(err); }
     finally { setExportingZip(false); }
@@ -345,22 +271,22 @@ export default function Home() {
     setTimeout(() => textareaRef.current?.focus(), 600);
   };
 
-  /* ── render ────────────────────────────────────────────────────────────── */
+  /* ── render ──────────────────────────────────────────────────────────────── */
   return (
-    <div className="min-h-[100dvh] w-full bg-black text-white selection:bg-[#00ff66] selection:text-black font-sans">
+    <div className="min-h-[100dvh] w-full font-sans" style={{ background: "var(--pg-bg)", color: "var(--pg-text)" }}>
 
-      {/* ── Sticky Nav ──────────────────────────────────────────────────── */}
-      <nav
-        className="sticky top-0 z-50 w-full border-b"
-        style={{ background: "#000000e8", backdropFilter: "blur(16px)", borderColor: "#1a1a1a" }}
-      >
+      {/* ── Sticky Nav ─────────────────────────────────────────────────────── */}
+      <nav className="sticky top-0 z-50 w-full border-b"
+        style={{ background: "var(--pg-nav)", backdropFilter: "blur(16px)", borderColor: "var(--pg-border)" }}>
         <div className="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
+
           {/* Logo */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="flex items-center justify-center w-7 h-7 rounded-lg text-[#00ff66]" style={{ background: ACCENT_DIM, border: `1px solid ${ACCENT_BORDER}` }}>
+            <div className="flex items-center justify-center w-7 h-7 rounded-lg"
+              style={{ background: "var(--pg-accent-dim)", border: "1px solid var(--pg-accent-border)", color: "var(--pg-accent)" }}>
               <Terminal size={14} strokeWidth={2.5} />
             </div>
-            <span className="text-sm font-bold font-mono text-white tracking-tight">PromptOS</span>
+            <span className="text-sm font-bold font-mono tracking-tight" style={{ color: "var(--pg-text)" }}>PromptOS</span>
           </div>
 
           {/* Center links */}
@@ -372,134 +298,128 @@ export default function Home() {
 
           {/* Right */}
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setHistoryOpen(true)}
-              data-testid="button-open-history"
+            {/* History */}
+            <button onClick={() => setHistoryOpen(true)} data-testid="button-open-history"
               className="relative hidden sm:flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border transition-all"
-              style={{ color: "#71717a", borderColor: "#27272a", background: "transparent" }}
-              onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = "#fff"; el.style.borderColor = "#3f3f46"; }}
-              onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = "#71717a"; el.style.borderColor = "#27272a"; }}
-            >
-              <Clock size={12} />
-              History
+              style={{ color: "var(--pg-text-3)", borderColor: "var(--pg-border)", background: "transparent" }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; e.currentTarget.style.borderColor = "var(--pg-border-strong)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-3)"; e.currentTarget.style.borderColor = "var(--pg-border)"; }}>
+              <Clock size={12} />History
               {history.length > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center" style={{ background: ACCENT, color: "#000" }}>
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center"
+                  style={{ background: "var(--pg-accent)", color: "#000" }}>
                   {history.length}
                 </span>
               )}
             </button>
 
+            {/* Theme toggle */}
+            <ThemeToggle />
+
+            {/* Dashboard / Login */}
             {isAuthenticated ? (
-              <button onClick={() => setLocation("/dashboard")} className="flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border transition-all" style={{ color: "#a1a1aa", borderColor: "#27272a" }}
-                onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = ACCENT; el.style.borderColor = ACCENT_BORDER; }}
-                onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = "#a1a1aa"; el.style.borderColor = "#27272a"; }}>
-                <User size={12} />
-                Dashboard
+              <button onClick={() => setLocation("/dashboard")}
+                className="flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border transition-all"
+                style={{ color: "var(--pg-text-2)", borderColor: "var(--pg-border)" }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-accent)"; e.currentTarget.style.borderColor = "var(--pg-accent-border)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-2)"; e.currentTarget.style.borderColor = "var(--pg-border)"; }}>
+                <User size={12} />Dashboard
               </button>
             ) : (
-              <button onClick={login} className="text-xs font-mono px-3 py-1.5 rounded-lg border transition-all" style={{ color: "#a1a1aa", borderColor: "#27272a" }}
-                onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = "#fff"; el.style.borderColor = "#3f3f46"; }}
-                onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.color = "#a1a1aa"; el.style.borderColor = "#27272a"; }}>
+              <button onClick={login}
+                className="text-xs font-mono px-3 py-1.5 rounded-lg border transition-all"
+                style={{ color: "var(--pg-text-2)", borderColor: "var(--pg-border)" }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; e.currentTarget.style.borderColor = "var(--pg-border-strong)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-2)"; e.currentTarget.style.borderColor = "var(--pg-border)"; }}>
                 Log in
               </button>
             )}
 
-            <button
-              onClick={scrollToGenerator}
+            {/* CTA */}
+            <button onClick={scrollToGenerator}
               className="text-xs font-mono font-semibold px-4 py-1.5 rounded-lg transition-all"
-              style={{ background: ACCENT, color: "#000" }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "#00cc52"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = ACCENT; }}
-            >
+              style={{ background: "var(--pg-accent)", color: "#000" }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pg-accent-hover)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pg-accent)"; }}>
               Start Free
             </button>
           </div>
         </div>
       </nav>
 
-      {/* ── Hero ────────────────────────────────────────────────────────── */}
+      {/* ── Hero ───────────────────────────────────────────────────────────── */}
       <section className="w-full max-w-4xl mx-auto px-5 pt-20 pb-12 flex flex-col items-center text-center gap-7">
-        {/* Badge */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <GreenBadge><Sparkles size={10} /> AI-Powered Website Generator</GreenBadge>
         </motion.div>
 
-        {/* Headline */}
-        <motion.h1
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.08 }}
-          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight leading-[1.05]"
-        >
-          <span style={{ background: "linear-gradient(135deg,#fff 40%,#71717a)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+        <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08 }}
+          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight leading-[1.05]">
+          <span style={{ background: "var(--pg-heading-gradient)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
             Turn any idea into
           </span>
           <br />
-          <span style={{ color: ACCENT }}>a website</span>
-          <span style={{ background: "linear-gradient(135deg,#fff 40%,#71717a)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+          <span style={{ color: "var(--pg-accent)" }}>a website</span>
+          <span style={{ background: "var(--pg-heading-gradient)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
             {" "}in seconds.
           </span>
         </motion.h1>
 
-        {/* Sub */}
-        <motion.p
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.16 }}
-          className="text-zinc-400 text-lg md:text-xl max-w-2xl leading-relaxed"
-        >
+        <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }}
+          className="text-lg md:text-xl max-w-2xl leading-relaxed" style={{ color: "var(--pg-text-3)" }}>
           Describe what you want. PromptOS builds a complete, styled website — with hero, features, testimonials, and footer — instantly.
         </motion.p>
 
         {/* Generator box */}
-        <motion.div
-          ref={generatorRef}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.22 }}
-          className="w-full max-w-2xl"
-        >
+        <motion.div ref={generatorRef} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.22 }} className="w-full max-w-2xl">
           <div className="relative group">
-            <div className="absolute -inset-0.5 bg-[#00ff66] opacity-0 group-focus-within:opacity-15 blur-lg transition duration-500 rounded-xl" />
-            <div className="relative rounded-xl overflow-hidden shadow-2xl" style={{ background: "#0a0a0a", border: "1px solid #27272a" }}>
+            <div className="absolute -inset-0.5 opacity-0 group-focus-within:opacity-15 blur-lg transition duration-500 rounded-xl"
+              style={{ background: "var(--pg-accent)" }} />
+            <div className="relative rounded-xl overflow-hidden shadow-2xl"
+              style={{ background: "var(--pg-input-bg)", border: "1px solid var(--pg-border-strong)" }}>
               <Textarea
                 ref={textareaRef}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Describe the website you want to generate..."
-                className="min-h-[140px] w-full resize-none border-none bg-transparent p-5 text-base md:text-lg font-mono text-zinc-100 placeholder:text-zinc-600 focus-visible:ring-0 rounded-none leading-relaxed"
+                className="min-h-[140px] w-full resize-none border-none bg-transparent p-5 text-base md:text-lg font-mono placeholder:text-zinc-600 focus-visible:ring-0 rounded-none leading-relaxed"
+                style={{ color: "var(--pg-text)" }}
                 data-testid="input-prompt"
               />
-              <div className="flex items-center justify-between px-4 py-3 border-t" style={{ background: "#0f0f0f", borderColor: "#1f1f1f" }}>
-                <div className="flex items-center gap-2 text-xs font-mono text-zinc-600">
+              <div className="flex items-center justify-between px-4 py-3 border-t"
+                style={{ background: "var(--pg-input-footer)", borderColor: "var(--pg-border)" }}>
+                <div className="flex items-center gap-2 text-xs font-mono" style={{ color: "var(--pg-text-4)" }}>
                   <Code2 size={13} /><span>Template Engine v1.0</span>
                 </div>
-                <span className="hidden sm:flex items-center gap-1 text-xs font-mono text-zinc-600">
-                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700">⌘</kbd>
+                <span className="hidden sm:flex items-center gap-1 text-xs font-mono" style={{ color: "var(--pg-text-4)" }}>
+                  <kbd className="px-1.5 py-0.5 rounded" style={{ background: "var(--pg-kbd-bg)", border: "1px solid var(--pg-kbd-border)" }}>⌘</kbd>
                   <span>+</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700">Enter</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded" style={{ background: "var(--pg-kbd-bg)", border: "1px solid var(--pg-kbd-border)" }}>Enter</kbd>
                 </span>
               </div>
             </div>
           </div>
 
-          <Button
+          <button
             onClick={handleGenerate}
             disabled={!prompt.trim() || isGenerating}
-            className="w-full mt-3 h-13 text-base font-bold bg-[#00ff66] hover:bg-[#00cc52] text-black transition-all hover:shadow-[0_0_30px_rgba(0,255,102,0.25)] disabled:opacity-40"
+            className="w-full mt-3 h-13 text-base font-bold transition-all disabled:opacity-40 rounded-lg py-3"
+            style={{ background: "var(--pg-accent)", color: "#000" }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pg-accent-hover)"; e.currentTarget.style.boxShadow = `0 0 30px var(--pg-accent-glow)`; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pg-accent)"; e.currentTarget.style.boxShadow = "none"; }}
             data-testid="button-generate"
           >
             {isGenerating ? (
-              <span className="flex items-center gap-2 font-mono">
+              <span className="flex items-center justify-center gap-2 font-mono">
                 <Loader2 className="animate-spin" size={18} />COMPILING...
               </span>
             ) : (
-              <span className="flex items-center gap-2 uppercase tracking-wider">
+              <span className="flex items-center justify-center gap-2 uppercase tracking-wider">
                 <Sparkles size={18} />Generate Website
               </span>
             )}
-          </Button>
+          </button>
 
           {/* Example chips */}
           {!generatedHtml && !isGenerating && (
@@ -510,11 +430,11 @@ export default function Home() {
                 "An Italian restaurant called La Stella",
                 "A clothing shop called Thread",
               ].map((ex) => (
-                <button
-                  key={ex}
-                  onClick={() => setPrompt(ex)}
-                  className="text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff6640] rounded-full px-3 py-1.5 transition-colors bg-zinc-950"
-                >
+                <button key={ex} onClick={() => setPrompt(ex)}
+                  className="text-xs font-mono border rounded-full px-3 py-1.5 transition-colors"
+                  style={{ color: "var(--pg-text-4)", borderColor: "var(--pg-border)", background: "var(--pg-chip-bg)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-accent)"; e.currentTarget.style.borderColor = "var(--pg-accent-border)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-4)"; e.currentTarget.style.borderColor = "var(--pg-border)"; }}>
                   {ex}
                 </button>
               ))}
@@ -523,42 +443,37 @@ export default function Home() {
         </motion.div>
       </section>
 
-      {/* ── Loading ──────────────────────────────────────────────────────── */}
+      {/* ── Loading ─────────────────────────────────────────────────────────── */}
       <AnimatePresence>
         {isGenerating && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="flex flex-col items-center gap-4 py-12"
-          >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-4 py-12">
             <div className="flex gap-1.5">
               {[0, 1, 2, 3, 4].map((i) => (
-                <motion.div key={i} className="w-1.5 h-8 rounded-full" style={{ background: ACCENT }}
-                  animate={{ scaleY: [0.3, 1, 0.3] }}
-                  transition={{ repeat: Infinity, duration: 0.9, delay: i * 0.12 }} />
+                <motion.div key={i} className="w-1.5 h-8 rounded-full" style={{ background: "var(--pg-accent)" }}
+                  animate={{ scaleY: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 0.9, delay: i * 0.12 }} />
               ))}
             </div>
-            <p className="text-zinc-500 font-mono text-sm">Building your website…</p>
+            <p className="font-mono text-sm" style={{ color: "var(--pg-text-4)" }}>Compiling your website…</p>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* ── Output ──────────────────────────────────────────────────────── */}
+      {/* ── Output ──────────────────────────────────────────────────────────── */}
       <AnimatePresence>
         {generatedHtml && (
-          <motion.section
-            ref={previewRef}
-            initial={{ opacity: 0, y: 40, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+          <motion.section ref={previewRef}
+            initial={{ opacity: 0, y: 40, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="w-full max-w-4xl mx-auto px-5 pb-12 flex flex-col gap-3"
-            data-testid="section-output"
-          >
+            data-testid="section-output">
+
             {/* Toolbar */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <p className="text-zinc-600 font-mono text-xs">
-                Generated <span style={{ color: ACCENT }}>{siteType}</span> template
+              <p className="font-mono text-xs" style={{ color: "var(--pg-text-4)" }}>
+                Generated <span style={{ color: "var(--pg-accent)" }}>{siteType}</span> template
               </p>
-              <div className="flex items-center gap-1 rounded-lg p-1" style={{ background: "#0f0f0f", border: "1px solid #1f1f1f" }}>
+              <div className="flex items-center gap-1 rounded-lg p-1"
+                style={{ background: "var(--pg-input-footer)", border: "1px solid var(--pg-border)" }}>
                 <TabButton active={activeTab === "preview"} onClick={() => setActiveTab("preview")} icon={<Monitor size={12} />} label="Preview" testId="tab-preview" />
                 <TabButton active={activeTab === "source"} onClick={() => setActiveTab("source")} icon={<FileCode2 size={12} />} label="Source" testId="tab-source" />
               </div>
@@ -566,20 +481,23 @@ export default function Home() {
                 {/* Save */}
                 <button onClick={handleSave} disabled={saving} data-testid="button-save"
                   className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-all whitespace-nowrap"
-                  style={{ color: saveSuccess ? ACCENT : "#a1a1aa", borderColor: saveSuccess ? ACCENT_BORDER : "#27272a", background: saveSuccess ? ACCENT_DIM : "#09090b" }}>
+                  style={{ color: saveSuccess ? "var(--pg-accent)" : "var(--pg-text-2)", borderColor: saveSuccess ? "var(--pg-accent-border)" : "var(--pg-border-strong)", background: saveSuccess ? "var(--pg-accent-dim)" : "var(--pg-chip-bg)" }}>
                   {saving ? <Loader2 size={12} className="animate-spin" /> : saveSuccess ? <Check size={12} /> : <BookmarkPlus size={12} />}
                   {saveSuccess ? "Saved!" : saving ? "Saving…" : "Save"}
                 </button>
                 {/* Share */}
                 <button onClick={handleShare} disabled={sharing} data-testid="button-share"
                   className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-all whitespace-nowrap"
-                  style={{ color: shareSuccess ? ACCENT : "#a1a1aa", borderColor: shareSuccess ? ACCENT_BORDER : "#27272a", background: shareSuccess ? ACCENT_DIM : "#09090b" }}>
+                  style={{ color: shareSuccess ? "var(--pg-accent)" : "var(--pg-text-2)", borderColor: shareSuccess ? "var(--pg-accent-border)" : "var(--pg-border-strong)", background: shareSuccess ? "var(--pg-accent-dim)" : "var(--pg-chip-bg)" }}>
                   {sharing ? <Loader2 size={12} className="animate-spin" /> : shareSuccess ? <Check size={12} /> : <Link size={12} />}
                   {shareSuccess ? "Link copied!" : sharing ? "Sharing…" : "Share"}
                 </button>
                 {/* Export ZIP */}
                 <button onClick={handleExportZip} disabled={exportingZip} data-testid="button-export-zip"
-                  className="flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-[#00ff66] border border-zinc-800 hover:border-[#00ff6640] rounded-full px-3 py-1.5 transition-colors bg-zinc-950 whitespace-nowrap disabled:opacity-50">
+                  className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-colors whitespace-nowrap disabled:opacity-50"
+                  style={{ color: "var(--pg-text-3)", borderColor: "var(--pg-border)", background: "var(--pg-chip-bg)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-accent)"; e.currentTarget.style.borderColor = "var(--pg-accent-border)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-3)"; e.currentTarget.style.borderColor = "var(--pg-border)"; }}>
                   {exportingZip ? <Loader2 size={12} className="animate-spin" /> : <FolderArchive size={12} />}
                   {exportingZip ? "Zipping…" : "Export ZIP"}
                 </button>
@@ -599,36 +517,39 @@ export default function Home() {
               )}
             </AnimatePresence>
 
-            <p className="text-zinc-700 font-mono text-xs text-center">Enter a new prompt above to regenerate</p>
+            <p className="font-mono text-xs text-center" style={{ color: "var(--pg-text-4)" }}>
+              Enter a new prompt above to regenerate
+            </p>
           </motion.section>
         )}
       </AnimatePresence>
 
-      {/* ── Stats strip ─────────────────────────────────────────────────── */}
-      <section className="w-full border-y py-10" style={{ borderColor: "#1a1a1a", background: "#050505" }}>
+      {/* ── Stats strip ─────────────────────────────────────────────────────── */}
+      <section className="w-full border-y py-10"
+        style={{ borderColor: "var(--pg-border)", background: "var(--pg-surface-alt)" }}>
         <div className="max-w-4xl mx-auto px-5 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           {[
             { value: "10k+", label: "Sites generated" },
-            { value: "8", label: "Site templates" },
-            { value: "<2s", label: "Generation time" },
+            { value: "8",    label: "Site templates" },
+            { value: "<2s",  label: "Generation time" },
             { value: "100%", label: "Browser-native" },
           ].map(({ value, label }) => (
             <motion.div key={label} initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
-              <p className="text-2xl md:text-3xl font-black font-mono" style={{ color: ACCENT }}>{value}</p>
-              <p className="text-xs text-zinc-500 mt-1">{label}</p>
+              <p className="text-2xl md:text-3xl font-black font-mono" style={{ color: "var(--pg-accent)" }}>{value}</p>
+              <p className="text-xs mt-1" style={{ color: "var(--pg-text-4)" }}>{label}</p>
             </motion.div>
           ))}
         </div>
       </section>
 
-      {/* ── Features ────────────────────────────────────────────────────── */}
+      {/* ── Features ────────────────────────────────────────────────────────── */}
       <section id="features" className="w-full max-w-5xl mx-auto px-5 py-24">
         <div className="text-center mb-14">
           <GreenBadge>Features</GreenBadge>
-          <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">
+          <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight" style={{ color: "var(--pg-text)" }}>
             Everything you need to ship fast
           </h2>
-          <p className="mt-3 text-zinc-400 max-w-lg mx-auto text-sm md:text-base">
+          <p className="mt-3 max-w-lg mx-auto text-sm md:text-base" style={{ color: "var(--pg-text-3)" }}>
             From instant generation to sharing and export — PromptOS is a complete toolkit for turning descriptions into deployable sites.
           </p>
         </div>
@@ -642,106 +563,85 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── How it works ────────────────────────────────────────────────── */}
-      <section className="w-full border-y py-20" style={{ borderColor: "#1a1a1a", background: "#050505" }}>
+      {/* ── How it works ────────────────────────────────────────────────────── */}
+      <section className="w-full border-y py-20"
+        style={{ borderColor: "var(--pg-border)", background: "var(--pg-surface-alt)" }}>
         <div className="max-w-4xl mx-auto px-5">
           <div className="text-center mb-14">
             <GreenBadge>How It Works</GreenBadge>
-            <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">Three steps to launch</h2>
+            <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight" style={{ color: "var(--pg-text)" }}>
+              Three steps to launch
+            </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
             {/* connector line */}
-            <div className="hidden md:block absolute top-6 left-[calc(16.66%+2rem)] right-[calc(16.66%+2rem)] h-px" style={{ background: "linear-gradient(90deg,transparent,#27272a,transparent)" }} />
+            <div className="hidden md:block absolute top-6 left-[calc(16.66%+2rem)] right-[calc(16.66%+2rem)] h-px"
+              style={{ background: `linear-gradient(90deg,transparent,var(--pg-border-strong),transparent)` }} />
             {[
               { n: "01", title: "Describe your site", body: "Type a prompt like \u201cA SaaS dashboard for project management called Orbit\u201d \u2014 use as much or as little detail as you want." },
               { n: "02", title: "Generate in seconds", body: "PromptOS detects the site type, selects the right template, and compiles a complete responsive HTML page instantly." },
               { n: "03", title: "Share, save, or export", body: "Copy a public share link, save to your dashboard for later, or download the full ZIP bundle to deploy anywhere." },
             ].map(({ n, title, body }) => (
-              <motion.div key={n} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className="flex flex-col items-center md:items-start text-center md:text-left gap-3">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-lg font-black font-mono" style={{ background: ACCENT_DIM, color: ACCENT, border: `1px solid ${ACCENT_BORDER}` }}>
+              <motion.div key={n} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
+                className="flex flex-col items-center md:items-start text-center md:text-left gap-3">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-lg font-black font-mono"
+                  style={{ background: "var(--pg-accent-dim)", color: "var(--pg-accent)", border: "1px solid var(--pg-accent-border)" }}>
                   {n}
                 </div>
-                <h3 className="text-base font-bold text-white">{title}</h3>
-                <p className="text-sm text-zinc-500 leading-relaxed">{body}</p>
+                <h3 className="text-base font-bold" style={{ color: "var(--pg-text)" }}>{title}</h3>
+                <p className="text-sm leading-relaxed" style={{ color: "var(--pg-text-4)" }}>{body}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── Pricing ─────────────────────────────────────────────────────── */}
+      {/* ── Pricing ─────────────────────────────────────────────────────────── */}
       <section id="pricing" className="w-full max-w-5xl mx-auto px-5 py-24">
         <div className="text-center mb-14">
           <GreenBadge>Pricing</GreenBadge>
-          <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">Start free. Scale when ready.</h2>
-          <p className="mt-3 text-zinc-400 max-w-lg mx-auto text-sm md:text-base">
+          <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight" style={{ color: "var(--pg-text)" }}>
+            Start free. Scale when ready.
+          </h2>
+          <p className="mt-3 max-w-lg mx-auto text-sm md:text-base" style={{ color: "var(--pg-text-3)" }}>
             No credit card required to get started. Upgrade when you need more.
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
-          <PricingCard
-            tier="Starter"
-            price="Free"
-            description="Perfect for trying it out."
+          <PricingCard tier="Starter" price="Free" description="Perfect for trying it out."
             features={["Unlimited generations", "5 saved sites", "Public share links", "Export ZIP", "Source code view"]}
-            cta="Get started free"
-            onCta={scrollToGenerator}
-          />
-          <PricingCard
-            tier="Pro"
-            price="$12"
-            description="For creators and freelancers."
+            cta="Get started free" onCta={scrollToGenerator} />
+          <PricingCard tier="Pro" price="$12" description="For creators and freelancers."
             features={["Everything in Starter", "Unlimited saved sites", "Custom share URLs", "Priority generation queue", "Remove PromptOS branding"]}
-            highlighted
-            cta="Start Pro trial"
-            onCta={login}
-          />
-          <PricingCard
-            tier="Team"
-            price="$49"
-            description="For agencies and teams."
+            highlighted cta="Start Pro trial" onCta={login} />
+          <PricingCard tier="Team" price="$49" description="For agencies and teams."
             features={["Everything in Pro", "Up to 10 team members", "Shared site library", "API access", "Dedicated support"]}
-            cta="Contact sales"
-            onCta={() => {}}
-          />
+            cta="Contact sales" onCta={() => {}} />
         </div>
       </section>
 
-      {/* ── Testimonials ────────────────────────────────────────────────── */}
-      <section className="w-full border-t py-24" style={{ borderColor: "#1a1a1a", background: "#050505" }}>
+      {/* ── Testimonials ────────────────────────────────────────────────────── */}
+      <section className="w-full border-t py-24" style={{ borderColor: "var(--pg-border)", background: "var(--pg-surface-alt)" }}>
         <div className="max-w-5xl mx-auto px-5">
           <div className="text-center mb-14">
             <GreenBadge>Testimonials</GreenBadge>
-            <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">Loved by builders worldwide</h2>
+            <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight" style={{ color: "var(--pg-text)" }}>
+              Loved by builders worldwide
+            </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <TestimonialCard
-              quote="I prototyped a client landing page in 30 seconds. PromptOS nailed the structure and I just tweaked the copy. Saved me hours."
-              name="Marcus Holt"
-              role="Freelance designer"
-              avatar="MH"
-            />
-            <TestimonialCard
-              quote="The share link feature alone is a game-changer. I can drop a URL in a Slack message and stakeholders can see the concept immediately."
-              name="Priya Mehta"
-              role="Product manager at Loopline"
-              avatar="PM"
-            />
-            <TestimonialCard
-              quote="We use PromptOS to quickly mock up site ideas before we commit to building them. It's become a core part of our discovery workflow."
-              name="James O'Brien"
-              role="Co-founder at Stackwright"
-              avatar="JO"
-            />
+            <TestimonialCard quote="I prototyped a client landing page in 30 seconds. PromptOS nailed the structure and I just tweaked the copy. Saved me hours." name="Marcus Holt" role="Freelance designer" avatar="MH" />
+            <TestimonialCard quote="The share link feature alone is a game-changer. I can drop a URL in a Slack message and stakeholders can see the concept immediately." name="Priya Mehta" role="Product manager at Loopline" avatar="PM" />
+            <TestimonialCard quote="We use PromptOS to quickly mock up site ideas before we commit to building them. It's become a core part of our discovery workflow." name="James O'Brien" role="Co-founder at Stackwright" avatar="JO" />
           </div>
         </div>
       </section>
 
-      {/* ── FAQ ─────────────────────────────────────────────────────────── */}
+      {/* ── FAQ ─────────────────────────────────────────────────────────────── */}
       <section id="faq" className="w-full max-w-3xl mx-auto px-5 py-24">
         <div className="text-center mb-14">
           <GreenBadge>FAQ</GreenBadge>
-          <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">Common questions</h2>
+          <h2 className="mt-4 text-3xl md:text-4xl font-black tracking-tight" style={{ color: "var(--pg-text)" }}>Common questions</h2>
         </div>
         <div className="flex flex-col">
           <FaqItem q="How does the generation work?" a="PromptOS analyses your prompt, detects the site type (SaaS, portfolio, restaurant, ecommerce, blog, agency, startup, or landing page), and fills in a hand-crafted HTML template with contextually appropriate headings, copy, and color palettes. Everything runs client-side — no API calls required." />
@@ -753,24 +653,22 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Final CTA ───────────────────────────────────────────────────── */}
-      <section className="w-full border-t py-24" style={{ borderColor: "#1a1a1a", background: "#050505" }}>
+      {/* ── Final CTA ───────────────────────────────────────────────────────── */}
+      <section className="w-full border-t py-24" style={{ borderColor: "var(--pg-border)", background: "var(--pg-surface-alt)" }}>
         <div className="max-w-2xl mx-auto px-5 flex flex-col items-center text-center gap-6">
           <GreenBadge><Zap size={10} /> Ready to build?</GreenBadge>
-          <h2 className="text-3xl md:text-4xl font-black tracking-tight">
+          <h2 className="text-3xl md:text-4xl font-black tracking-tight" style={{ color: "var(--pg-text)" }}>
             Your next website is{" "}
-            <span style={{ color: ACCENT }}>one prompt away.</span>
+            <span style={{ color: "var(--pg-accent)" }}>one prompt away.</span>
           </h2>
-          <p className="text-zinc-400 text-sm md:text-base max-w-md">
+          <p className="text-sm md:text-base max-w-md" style={{ color: "var(--pg-text-3)" }}>
             Join thousands of designers, developers, and founders who use PromptOS to turn ideas into sites instantly.
           </p>
-          <button
-            onClick={scrollToGenerator}
+          <button onClick={scrollToGenerator}
             className="flex items-center gap-2 text-sm font-bold font-mono px-6 py-3 rounded-xl transition-all"
-            style={{ background: ACCENT, color: "#000" }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "#00cc52"; (e.currentTarget as HTMLElement).style.boxShadow = "0 0 32px rgba(0,255,102,0.3)"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = ACCENT; (e.currentTarget as HTMLElement).style.boxShadow = "none"; }}
-          >
+            style={{ background: "var(--pg-accent)", color: "#000" }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--pg-accent-hover)"; e.currentTarget.style.boxShadow = `0 0 32px var(--pg-accent-glow)`; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pg-accent)"; e.currentTarget.style.boxShadow = "none"; }}>
             <Sparkles size={16} />
             Start generating for free
             <ArrowRight size={14} />
@@ -778,25 +676,31 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Footer ──────────────────────────────────────────────────────── */}
-      <footer className="w-full border-t py-10" style={{ borderColor: "#1a1a1a", background: "#000" }}>
+      {/* ── Footer ──────────────────────────────────────────────────────────── */}
+      <footer className="w-full border-t py-10" style={{ borderColor: "var(--pg-border)", background: "var(--pg-bg)" }}>
         <div className="max-w-5xl mx-auto px-5 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex items-center justify-center w-6 h-6 rounded-md text-[#00ff66]" style={{ background: ACCENT_DIM, border: `1px solid ${ACCENT_BORDER}` }}>
+            <div className="flex items-center justify-center w-6 h-6 rounded-md"
+              style={{ background: "var(--pg-accent-dim)", border: "1px solid var(--pg-accent-border)", color: "var(--pg-accent)" }}>
               <Terminal size={12} strokeWidth={2.5} />
             </div>
-            <span className="text-sm font-bold font-mono text-white">PromptOS</span>
+            <span className="text-sm font-bold font-mono" style={{ color: "var(--pg-text)" }}>PromptOS</span>
           </div>
           <div className="flex items-center gap-6">
-            <a href="#features" className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors font-mono">Features</a>
-            <a href="#pricing" className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors font-mono">Pricing</a>
-            <a href="#faq" className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors font-mono">FAQ</a>
+            {["features", "pricing", "faq"].map((link) => (
+              <a key={link} href={`#${link}`} className="text-xs font-mono transition-colors capitalize"
+                style={{ color: "var(--pg-text-4)" }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text-2)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-4)"; }}>
+                {link}
+              </a>
+            ))}
           </div>
-          <p className="text-xs text-zinc-700 font-mono">© 2026 PromptOS. All rights reserved.</p>
+          <p className="text-xs font-mono" style={{ color: "var(--pg-text-4)" }}>© 2026 PromptOS. All rights reserved.</p>
         </div>
       </footer>
 
-      {/* ── History drawer ───────────────────────────────────────────────── */}
+      {/* ── History drawer ───────────────────────────────────────────────────── */}
       <HistoryPanel
         open={historyOpen}
         entries={history}
