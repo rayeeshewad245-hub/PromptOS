@@ -185,10 +185,11 @@ function EditModal({ site, onSave, onClose }: {
     try {
       const html = generateWebsite(prompt);
       const siteType = detectSiteType(prompt);
-      await fetch(`/api/sites/${site.id}`, {
+      const res = await fetch(`/api/sites/${site.id}`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include",
         body: JSON.stringify({ prompt, siteType, html }),
       });
+      if (!res.ok) throw new Error("Save failed");
       onSave(site.id, { prompt, siteType, html });
       setDone(true);
       setTimeout(onClose, 600);
@@ -1049,11 +1050,13 @@ export default function Dashboard() {
   const handleDelete = async (id: string) => {
     setDeletingId(id);
     try {
-      await fetch(`/api/sites/${id}`, { method: "DELETE", credentials: "include" });
+      const res = await fetch(`/api/sites/${id}`, { method: "DELETE", credentials: "include" });
+      if (!res.ok) throw new Error("Delete failed");
       setSites((prev) => prev.filter((s) => s.id !== id));
       if (previewSite?.id === id) setPreviewSite(null);
       if (mobilePreview?.id === id) setMobilePreview(null);
-    } finally { setDeletingId(null); }
+    } catch (err) { console.error(err); }
+    finally { setDeletingId(null); }
   };
 
   const handleDuplicate = async (site: SavedSite) => {
