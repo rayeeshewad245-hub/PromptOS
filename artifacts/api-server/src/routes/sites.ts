@@ -6,16 +6,18 @@ import { z } from "zod";
 
 const router: IRouter = Router();
 
+const uid = (u: Express.User) => (u as unknown as { id: string }).id;
+
 const SaveSiteBody = z.object({
-  prompt: z.string().min(1),
-  siteType: z.string().min(1),
-  html: z.string().min(1),
+  prompt:   z.string().min(1).max(2000),
+  siteType: z.string().min(1).max(50),
+  html:     z.string().min(1).max(600_000),
 });
 
 const UpdateSiteBody = z.object({
-  prompt: z.string().min(1).optional(),
-  siteType: z.string().min(1).optional(),
-  html: z.string().min(1).optional(),
+  prompt:   z.string().min(1).max(2000).optional(),
+  siteType: z.string().min(1).max(50).optional(),
+  html:     z.string().min(1).max(600_000).optional(),
 });
 
 router.get("/sites", async (req, res) => {
@@ -23,11 +25,16 @@ router.get("/sites", async (req, res) => {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  const sites = await db
-    .select()
-    .from(savedSitesTable)
-    .where(eq(savedSitesTable.userId, req.user.id));
-  res.json({ sites });
+  try {
+    const sites = await db
+      .select()
+      .from(savedSitesTable)
+      .where(eq(savedSitesTable.userId, uid(req.user)));
+    res.json({ sites });
+  } catch (err) {
+    req.log.error({ err }, "Failed to fetch sites");
+    res.status(500).json({ error: "Internal server error" });
+  }
 });
 
 router.post("/sites", async (req, res) => {
@@ -40,13 +47,18 @@ router.post("/sites", async (req, res) => {
     res.status(400).json({ error: "Invalid request body" });
     return;
   }
-  const { prompt, siteType, html } = parsed.data;
-  const id = randomBytes(6).toString("hex");
-  const [site] = await db
-    .insert(savedSitesTable)
-    .values({ id, userId: req.user.id, prompt, siteType, html })
-    .returning();
-  res.status(201).json(site);
+  try {
+    const { prompt, siteType, html } = parsed.data;
+    const id = randomBytes(6).toString("hex");
+    const [site] = await db
+      .insert(savedSitesTable)
+      .values({ id, userId: uid(req.user), prompt, siteType, html })
+      .returning();
+    res.status(201).json(site);
+  } catch (err) {
+    req.log.error({ err }, "Failed to save site");
+    res.status(500).json({ error: "Internal server error" });
+  }
 });
 
 router.put("/sites/:id", async (req, res) => {
@@ -64,21 +76,26 @@ router.put("/sites/:id", async (req, res) => {
     res.status(400).json({ error: "No fields to update" });
     return;
   }
-  const [site] = await db
-    .update(savedSitesTable)
-    .set(updates)
-    .where(
-      and(
-        eq(savedSitesTable.id, req.params.id),
-        eq(savedSitesTable.userId, req.user.id),
-      ),
-    )
-    .returning();
-  if (!site) {
-    res.status(404).json({ error: "Site not found" });
-    return;
+  try {
+    const [site] = await db
+      .update(savedSitesTable)
+      .set(updates)
+      .where(
+        and(
+          eq(savedSitesTable.id, req.params.id),
+          eq(savedSitesTable.userId, uid(req.user)),
+        ),
+      )
+      .returning();
+    if (!site) {
+      res.status(404).json({ error: "Site not found" });
+      return;
+    }
+    res.json(site);
+  } catch (err) {
+    req.log.error({ err }, "Failed to update site");
+    res.status(500).json({ error: "Internal server error" });
   }
-  res.json(site);
 });
 
 router.delete("/sites/:id", async (req, res) => {
@@ -86,15 +103,25 @@ router.delete("/sites/:id", async (req, res) => {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  await db
-    .delete(savedSitesTable)
-    .where(
-      and(
-        eq(savedSitesTable.id, req.params.id),
-        eq(savedSitesTable.userId, req.user.id),
-      ),
-    );
-  res.json({ success: true });
+  try {
+    const deleted = await db
+      .delete(savedSitesTable)
+      .where(
+        and(
+          eq(savedSitesTable.id, req.params.id),
+          eq(savedSitesTable.userId, uid(req.user)),
+        ),
+      )
+      .returning();
+    if (deleted.length === 0) {
+      res.status(404).json({ error: "Site not found" });
+      return;
+    }
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error({ err }, "Failed to delete site");
+    res.status(500).json({ error: "Internal server error" });
+  }
 });
 
 export default router;

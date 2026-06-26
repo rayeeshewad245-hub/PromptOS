@@ -44,7 +44,7 @@ export default function NotFound() {
             onMouseLeave={(e) => { e.currentTarget.style.background = "var(--pg-accent)"; e.currentTarget.style.boxShadow = "none"; }}>
             <Sparkles size={15} />Go to PromptOS
           </button>
-          <button onClick={() => window.history.back()}
+          <button onClick={() => { if (window.history.length > 1) window.history.back(); else setLocation("/"); }}
             className="flex items-center gap-2 text-sm font-mono px-5 py-2.5 rounded-xl border transition-all"
             style={{ color: "var(--pg-text-2)", borderColor: "var(--pg-border)", background: "transparent" }}
             onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--pg-border-strong)"; e.currentTarget.style.color = "var(--pg-text)"; }}

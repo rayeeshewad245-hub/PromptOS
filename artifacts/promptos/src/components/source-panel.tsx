@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Check, Copy } from "lucide-react";
 import { highlightHtml } from "@/lib/highlight";
 
@@ -8,7 +8,7 @@ interface SourcePanelProps {
 
 export default function SourcePanel({ html }: SourcePanelProps) {
   const [copied, setCopied] = useState(false);
-  const highlighted = highlightHtml(html);
+  const highlighted = useMemo(() => highlightHtml(html), [html]);
   const lines = html.split("\n");
   const scrollRef = useRef<HTMLDivElement>(null);
   const lineNumRef = useRef<HTMLDivElement>(null);

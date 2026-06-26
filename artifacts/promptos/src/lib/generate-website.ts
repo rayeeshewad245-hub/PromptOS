@@ -40,7 +40,7 @@ interface SiteConfig {
   stats: { value: string; label: string }[];
 }
 
-function detectType(prompt: string): SiteType {
+export function detectType(prompt: string): SiteType {
   const p = prompt.toLowerCase();
   if (/restaurant|café|cafe|food|pizza|sushi|burger|bakery|diner|bistro|menu|cuisine|eatery|grill/.test(p)) return "restaurant";
   if (/portfolio|designer|developer|freelance|my work|showcase|cv|resume|artist|photographer|creative/.test(p)) return "portfolio";
@@ -50,6 +50,21 @@ function detectType(prompt: string): SiteType {
   if (/saas|software|app|platform|tool|dashboard|subscription|api|b2b/.test(p)) return "saas";
   if (/startup|launch|beta|early access|waitlist|seed|pre-launch/.test(p)) return "startup";
   return "landing";
+}
+
+const TYPE_DISPLAY_NAMES: Record<string, string> = {
+  restaurant: "restaurant",
+  portfolio:  "portfolio",
+  ecommerce:  "ecommerce",
+  blog:       "blog",
+  agency:     "agency",
+  saas:       "saas",
+  startup:    "startup",
+  landing:    "landing page",
+};
+
+export function detectSiteType(prompt: string): string {
+  return TYPE_DISPLAY_NAMES[detectType(prompt)] ?? "landing page";
 }
 
 function extractName(prompt: string): string {

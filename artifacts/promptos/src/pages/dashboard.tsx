@@ -14,7 +14,7 @@ import BrowserMockup from "@/components/browser-mockup";
 import SourcePanel from "@/components/source-panel";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useTheme } from "@/lib/theme";
-import { generateWebsite } from "@/lib/generate-website";
+import { generateWebsite, detectSiteType } from "@/lib/generate-website";
 
 /* ─── types ──────────────────────────────────────────────────────────────── */
 
@@ -184,8 +184,7 @@ function EditModal({ site, onSave, onClose }: {
     setSaving(true);
     try {
       const html = generateWebsite(prompt);
-      const typeMatch = prompt.toLowerCase().match(/restaurant|café|portfolio|shop|store|blog|agency|saas|startup/);
-      const siteType = typeMatch ? typeMatch[0] : site.siteType;
+      const siteType = detectSiteType(prompt);
       await fetch(`/api/sites/${site.id}`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include",
         body: JSON.stringify({ prompt, siteType, html }),
@@ -1024,6 +1023,8 @@ export default function Dashboard() {
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => loadFavorites());
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+  useEffect(() => { document.title = "Dashboard — PromptOS"; }, []);
 
   /* auth redirect */
   useEffect(() => {

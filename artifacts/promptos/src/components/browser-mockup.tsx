@@ -57,7 +57,7 @@ export default function BrowserMockup({ children, srcDoc, url = "localhost:3000"
         {srcDoc ? (
           <iframe srcDoc={srcDoc} title={title} className="w-full h-full absolute inset-0 border-none"
             style={{ minHeight: "inherit", height: "540px" }}
-            sandbox="allow-same-origin allow-scripts" />
+            sandbox="allow-scripts" />
         ) : (
           children
         )}

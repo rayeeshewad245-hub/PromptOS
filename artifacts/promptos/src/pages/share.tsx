@@ -42,8 +42,13 @@ export default function SharePage() {
     if (!params.id) return;
     fetch(`/api/shares/${params.id}`)
       .then((r) => { if (!r.ok) throw new Error("Not found"); return r.json() as Promise<ShareData>; })
-      .then((d) => { setData(d); setLoading(false); })
+      .then((d) => {
+        setData(d);
+        setLoading(false);
+        document.title = `${d.prompt.slice(0, 50).trim()} — PromptOS`;
+      })
       .catch(() => { setError(true); setLoading(false); });
+    return () => { document.title = "PromptOS — AI Website Generator"; };
   }, [params.id]);
 
   const handleCopyLink = async () => {

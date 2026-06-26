@@ -169,7 +169,7 @@ function HistoryCard({ entry, onRestore, onDelete }: {
         </div>
 
         {/* Actions */}
-        <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex gap-1 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
           <div className="p-1.5 rounded-md transition-colors" title="Restore"
             style={{ background: "var(--pg-accent-dim)", color: "var(--pg-accent)" }}>
             <RotateCcw size={12} />

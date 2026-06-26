@@ -12,10 +12,9 @@ import { useAuth } from "@workspace/replit-auth-web";
 import BrowserMockup from "@/components/browser-mockup";
 import SourcePanel from "@/components/source-panel";
 import HistoryPanel from "@/components/history-panel";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { generateWebsite } from "@/lib/generate-website";
+import { generateWebsite, detectSiteType } from "@/lib/generate-website";
 import { loadHistory, saveToHistory, type HistoryEntry } from "@/lib/history";
 
 type OutputTab = "preview" | "source";
@@ -188,6 +187,7 @@ export default function Home() {
   const previewRef = useRef<HTMLDivElement>(null);
   const generatorRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => { document.title = "PromptOS — AI Website Generator"; }, []);
   useEffect(() => { setHistory(loadHistory()); }, []);
 
   /* handlers */
@@ -198,8 +198,7 @@ export default function Home() {
     setActiveTab("preview");
     setTimeout(() => {
       const html = generateWebsite(prompt);
-      const typeMatch = prompt.toLowerCase().match(/restaurant|café|portfolio|shop|store|blog|agency|saas|startup/);
-      const type = typeMatch ? typeMatch[0] : "landing page";
+      const type = detectSiteType(prompt);
       setGeneratedHtml(html);
       setSiteType(type);
       setIsGenerating(false);
