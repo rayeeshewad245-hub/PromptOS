@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/theme";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SkeletonBlock, SkeletonText } from "@/components/skeleton";
 import {
   User, Building2, Users, Key, CreditCard, Bell, Palette, Globe,
   ArrowLeft, Check, Copy, Trash2, Plus, Eye, EyeOff, Shield,
@@ -537,11 +538,50 @@ function LanguageSection() {
   );
 }
 
+/* ── Skeleton for settings content ─────────────────────────────────────── */
+function SettingsSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-2xl p-6 flex flex-col gap-5" style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border)" }}>
+        <div className="pb-4 flex flex-col gap-2" style={{ borderBottom: "1px solid var(--pg-border)" }}>
+          <SkeletonBlock height={16} style={{ width: "40%" }} />
+          <SkeletonBlock height={12} style={{ width: "60%" }} />
+        </div>
+        <div className="flex items-center gap-4">
+          <SkeletonBlock width={64} height={64} rounded style={{ flexShrink: 0 }} />
+          <div className="flex flex-col gap-2 flex-1">
+            <SkeletonBlock height={13} style={{ width: "55%" }} />
+            <SkeletonBlock height={11} style={{ width: "35%" }} />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="flex flex-col gap-2">
+              <SkeletonBlock height={11} style={{ width: "30%" }} />
+              <SkeletonBlock height={40} style={{ width: "100%", borderRadius: 12 }} />
+            </div>
+          ))}
+        </div>
+        <SkeletonText lines={2} />
+        <div className="flex justify-end">
+          <SkeletonBlock height={36} style={{ width: 100, borderRadius: 10 }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── Main Settings Page ─────────────────────────────────────────────────── */
 export default function SettingsPage() {
   const [, setLocation] = useLocation();
   const [active, setActive] = useState<SettingsSection>("profile");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setLoading(false), 300);
+    return () => clearTimeout(t);
+  }, []);
 
   const activeSection = SECTIONS.find(s => s.id === active)!;
   const ActiveIcon = activeSection.icon;
@@ -576,7 +616,7 @@ export default function SettingsPage() {
         <ThemeToggle />
       </nav>
 
-      <div className="flex flex-1 overflow-hidden max-w-5xl mx-auto w-full px-4 py-6 gap-6">
+      <div className="flex flex-col md:flex-row flex-1 max-w-5xl mx-auto w-full px-4 py-6 gap-6">
         {/* Sidebar */}
         <aside className="hidden md:flex flex-col w-56 shrink-0 gap-1">
           <p className="text-[10px] font-mono uppercase tracking-widest px-2 mb-2" style={{ color: "var(--pg-text-4)" }}>Settings</p>
@@ -636,11 +676,19 @@ export default function SettingsPage() {
             </div>
           </div>
           <AnimatePresence mode="wait">
-            <motion.div key={active}
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}>
-              {sectionContent[active]}
-            </motion.div>
+            {loading ? (
+              <motion.div key="skeleton"
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}>
+                <SettingsSkeleton />
+              </motion.div>
+            ) : (
+              <motion.div key={active}
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}>
+                {sectionContent[active]}
+              </motion.div>
+            )}
           </AnimatePresence>
         </main>
       </div>

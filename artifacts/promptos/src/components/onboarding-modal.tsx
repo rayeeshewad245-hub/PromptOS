@@ -102,7 +102,7 @@ export function OnboardingModal() {
   }, []);
 
   const dismiss = () => {
-    try { localStorage.setItem(ONBOARD_KEY, "1"); } catch {}
+    try { localStorage.setItem(ONBOARD_KEY, "true"); } catch {}
     setVisible(false);
   };
 
