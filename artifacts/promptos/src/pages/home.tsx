@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { generateWebsite, detectSiteType } from "@/lib/generate-website";
 import { loadHistory, saveToHistory, type HistoryEntry } from "@/lib/history";
+import { createHistoryEntry } from "@/lib/history-api";
 
 type OutputTab = "preview" | "source";
 
@@ -289,6 +290,9 @@ export default function Home() {
       const updated = saveToHistory({ prompt, siteType: type, html });
       setHistory(updated);
       setRecentPrompts(updated.map((e) => e.prompt));
+      if (isAuthenticated) {
+        createHistoryEntry({ prompt, siteType: type, html }).catch(() => {});
+      }
       setTimeout(() => { previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 100);
     }, 1400);
   };
@@ -391,7 +395,9 @@ export default function Home() {
           {/* Right */}
           <div className="flex items-center gap-2">
             {/* History */}
-            <button onClick={() => setHistoryOpen(true)} data-testid="button-open-history"
+            <button
+              onClick={() => isAuthenticated ? setLocation("/history") : setHistoryOpen(true)}
+              data-testid="button-open-history"
               className="relative hidden sm:flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border transition-all"
               style={{ color: "var(--pg-text-3)", borderColor: "var(--pg-border)", background: "transparent" }}
               onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; e.currentTarget.style.borderColor = "var(--pg-border-strong)"; }}

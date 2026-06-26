@@ -12,6 +12,7 @@ import TemplatesPage from "@/pages/templates";
 import SettingsPage from "@/pages/settings";
 import WizardPage from "@/pages/wizard";
 import MediaPage from "@/pages/media";
+import HistoryPage from "@/pages/history";
 
 const queryClient = new QueryClient();
 
@@ -25,6 +26,7 @@ function Router() {
       <Route path="/settings" component={SettingsPage} />
       <Route path="/wizard" component={WizardPage} />
       <Route path="/media" component={MediaPage} />
+      <Route path="/history" component={HistoryPage} />
       <Route component={NotFound} />
     </Switch>
   );
