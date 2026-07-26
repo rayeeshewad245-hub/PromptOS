@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
+import { HamburgerButton } from "@/components/cyber-sidebar";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Terminal, Search, Heart, Sparkles, ArrowLeft,
@@ -937,9 +938,10 @@ export default function TemplatesPage() {
       </AnimatePresence>
 
       {/* ── Nav ─────────────────────────────────────────────────────────────── */}
-      <nav className="sticky top-0 z-20 flex items-center justify-between px-5 h-14 border-b shrink-0"
+      <nav className="sticky top-0 z-20 flex items-center justify-between pl-3 pr-5 h-14 border-b shrink-0"
         style={{ borderColor: "var(--pg-border)", background: "var(--pg-nav)", backdropFilter: "blur(14px)" }}>
         <div className="flex items-center gap-3">
+          <HamburgerButton />
           <button onClick={() => setLocation("/")}
             className="flex items-center gap-1.5 text-xs font-mono transition-colors"
             style={{ color: "var(--pg-text-3)" }}

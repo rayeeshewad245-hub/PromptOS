@@ -66,12 +66,12 @@ const SLIDES = [
         <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 60%, rgba(167,139,250,0.15) 0%, transparent 70%)" }} />
         <div className="relative z-10 grid grid-cols-3 gap-2 px-6 w-full max-w-xs mx-auto">
           {[
-            { bg: "#1e3a5f", accent: "#60a5fa" },
-            { bg: "#1a2e1a", accent: "#4ade80" },
-            { bg: "#2d1a2e", accent: "#c084fc" },
-            { bg: "#2e1a1a", accent: "#f87171" },
-            { bg: "#2e2a1a", accent: "#fbbf24" },
-            { bg: "#1a2e2e", accent: "#2dd4bf" },
+            { bg: "#000", accent: "#00ff66" },
+            { bg: "#000", accent: "#38bdf8" },
+            { bg: "#000", accent: "#a78bfa" },
+            { bg: "#000", accent: "#f87171" },
+            { bg: "#000", accent: "#fbbf24" },
+            { bg: "#000", accent: "#2dd4bf" },
           ].map((item, i) => (
             <div key={i} className="rounded-xl overflow-hidden aspect-[3/4] flex flex-col"
               style={{ background: item.bg, border: `1px solid ${item.accent}33` }}>

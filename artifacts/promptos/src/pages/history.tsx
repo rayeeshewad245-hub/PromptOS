@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
+import { HamburgerButton } from "@/components/cyber-sidebar";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Search, Star, Trash2, Copy, RotateCcw, Tag,
@@ -700,8 +701,9 @@ export default function HistoryPage() {
       style={{ background: "var(--pg-bg)", color: "var(--pg-text)" }}>
 
       {/* ── Top bar ── */}
-      <header className="sticky top-0 z-30 px-4 py-3 flex items-center gap-3"
+      <header className="sticky top-0 z-30 pl-3 pr-4 py-3 flex items-center gap-3"
         style={{ borderBottom: "1px solid var(--pg-border)", background: "var(--pg-bg)", backdropFilter: "blur(12px)" }}>
+        <HamburgerButton />
         <button
           onClick={() => setLocation("/")}
           className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-mono transition-all"

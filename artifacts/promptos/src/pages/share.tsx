@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
+import { HamburgerButton } from "@/components/cyber-sidebar";
 import { motion } from "framer-motion";
 import { Terminal, ArrowLeft, Sparkles, Loader2, AlertCircle, Link, Check, FolderArchive } from "lucide-react";
 import JSZip from "jszip";
@@ -81,11 +82,12 @@ export default function SharePage() {
     <div className="min-h-[100dvh] w-full flex flex-col font-sans" style={{ background: "var(--pg-bg)", color: "var(--pg-text)" }}>
 
       {/* ── Nav ─────────────────────────────────────────────────────────────── */}
-      <nav className="sticky top-0 z-10 flex items-center justify-between px-5 h-14 border-b"
+      <nav className="sticky top-0 z-10 flex items-center justify-between pl-3 pr-5 h-14 border-b"
         style={{ borderColor: "var(--pg-border)", background: "var(--pg-nav)", backdropFilter: "blur(12px)" }}>
 
-        {/* Logo */}
+        {/* Logo + Hamburger */}
         <div className="flex items-center gap-2.5">
+          <HamburgerButton />
           <div className="flex items-center justify-center w-7 h-7 rounded-md"
             style={{ background: "var(--pg-accent-dim)", border: "1px solid var(--pg-accent-border)", color: "var(--pg-accent)" }}>
             <Terminal size={14} strokeWidth={2.5} />

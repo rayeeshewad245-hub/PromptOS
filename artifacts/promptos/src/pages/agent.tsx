@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
+import { HamburgerButton } from "@/components/cyber-sidebar";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Terminal, Sparkles, Pause, Play, Square, RotateCcw,
@@ -838,8 +839,10 @@ export default function AgentPage() {
       <style>{keyframesCSS}</style>
 
       {/* ──── Top bar ──────────────────────────────────────────────────────── */}
-      <header className="shrink-0 h-14 flex items-center gap-3 px-4 z-30"
-        style={{ borderBottom: "1px solid rgba(255,255,255,0.06)", background: "rgba(0,0,0,0.9)", backdropFilter: "blur(12px)" }}>
+      <header className="shrink-0 h-14 flex items-center gap-3 pl-3 pr-4 z-30"
+        style={{ borderBottom: "1px solid rgba(0,255,102,0.1)", background: "rgba(0,0,0,0.95)", backdropFilter: "blur(12px)" }}>
+
+        <HamburgerButton />
 
         <button onClick={() => setLocation("/")}
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono transition-all"

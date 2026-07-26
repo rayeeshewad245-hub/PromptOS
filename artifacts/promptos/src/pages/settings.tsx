@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { HamburgerButton } from "@/components/cyber-sidebar";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/theme";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -726,9 +727,10 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--pg-bg)", color: "var(--pg-text)" }}>
       {/* Nav */}
-      <nav className="sticky top-0 z-40 h-14 flex items-center justify-between px-4 shrink-0"
+      <nav className="sticky top-0 z-40 h-14 flex items-center justify-between pl-3 pr-4 shrink-0"
         style={{ background: "var(--pg-nav)", backdropFilter: "blur(16px)", borderBottom: "1px solid var(--pg-border)" }}>
         <div className="flex items-center gap-3">
+          <HamburgerButton />
           <button onClick={() => setLocation("/dashboard")}
             className="flex items-center gap-1.5 text-xs font-mono font-medium transition-all"
             style={{ color: "var(--pg-text-3)" }}

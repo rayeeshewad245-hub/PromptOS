@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
+import { HamburgerButton } from "@/components/cyber-sidebar";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@workspace/replit-auth-web";
 import JSZip from "jszip";
@@ -1380,6 +1381,7 @@ export default function Dashboard() {
 
         {/* Left */}
         <div className="flex items-center gap-3">
+          <HamburgerButton />
           <button onClick={() => setLocation("/")} className="flex items-center gap-1.5 text-xs font-mono transition-colors"
             style={{ color: "var(--pg-text-3)" }}
             onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; }}

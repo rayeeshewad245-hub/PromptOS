@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { HamburgerButton } from "@/components/cyber-sidebar";
 import { motion, AnimatePresence } from "framer-motion";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -292,15 +293,18 @@ export default function WizardPage() {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--pg-bg)", color: "var(--pg-text)" }}>
       {/* Nav */}
-      <nav className="sticky top-0 z-40 h-14 flex items-center justify-between px-4 shrink-0"
+      <nav className="sticky top-0 z-40 h-14 flex items-center justify-between pl-3 pr-4 shrink-0"
         style={{ background: "var(--pg-nav)", backdropFilter: "blur(16px)", borderBottom: "1px solid var(--pg-border)" }}>
-        <button onClick={() => step > 0 ? goTo(step - 1) : setLocation("/")}
-          className="flex items-center gap-1.5 text-xs font-mono font-medium transition-all"
-          style={{ color: "var(--pg-text-3)" }}
-          onMouseEnter={e => e.currentTarget.style.color = "var(--pg-text)"}
-          onMouseLeave={e => e.currentTarget.style.color = "var(--pg-text-3)"}>
-          <ArrowLeft size={14} /> {step > 0 ? "Back" : "Cancel"}
-        </button>
+        <div className="flex items-center gap-2">
+          <HamburgerButton />
+          <button onClick={() => step > 0 ? goTo(step - 1) : setLocation("/")}
+            className="flex items-center gap-1.5 text-xs font-mono font-medium transition-all"
+            style={{ color: "var(--pg-text-3)" }}
+            onMouseEnter={e => e.currentTarget.style.color = "var(--pg-text)"}
+            onMouseLeave={e => e.currentTarget.style.color = "var(--pg-text-3)"}>
+            <ArrowLeft size={14} /> {step > 0 ? "Back" : "Cancel"}
+          </button>
+        </div>
         <div className="flex items-center gap-2">
           <Wand2 size={15} style={{ color: "var(--pg-accent)" }} />
           <span className="text-sm font-bold font-mono" style={{ color: "var(--pg-text)" }}>Website Wizard</span>

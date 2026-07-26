@@ -20,6 +20,7 @@ import { loadHistory, saveToHistory, type HistoryEntry } from "@/lib/history";
 import { createHistoryEntry } from "@/lib/history-api";
 import { captureHtmlScreenshot } from "@/lib/screenshot";
 import { openCanvaEditor, getCanvaApiKey, setCanvaApiKey } from "@/lib/canva";
+import { HamburgerButton } from "@/components/cyber-sidebar";
 
 type OutputTab = "preview" | "source";
 
@@ -421,10 +422,11 @@ export default function Home() {
       {/* ── Sticky Nav ─────────────────────────────────────────────────────── */}
       <nav className="sticky top-0 z-50 w-full border-b"
         style={{ background: "var(--pg-nav)", backdropFilter: "blur(16px)", borderColor: "var(--pg-border)" }}>
-        <div className="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto pl-3 pr-5 h-14 flex items-center justify-between gap-4">
 
-          {/* Logo */}
+          {/* Left: Hamburger + Logo */}
           <div className="flex items-center gap-2.5 shrink-0">
+            <HamburgerButton />
             <div className="flex items-center justify-center w-7 h-7 rounded-lg"
               style={{ background: "var(--pg-accent-dim)", border: "1px solid var(--pg-accent-border)", color: "var(--pg-accent)" }}>
               <Terminal size={14} strokeWidth={2.5} />
