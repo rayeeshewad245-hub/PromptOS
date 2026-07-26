@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme";
 import { SidebarProvider } from "@/lib/sidebar-context";
 import { OnboardingModal } from "@/components/onboarding-modal";
-import CyberSidebar, { IconRail } from "@/components/cyber-sidebar";
+import CyberSidebar, { FullSidebar, FloatingDeployButton } from "@/components/cyber-sidebar";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import SharePage from "@/pages/share";
@@ -27,12 +27,20 @@ function Router() {
 
   return (
     <>
-      {!isIDE && <IconRail />}
+      {/* Full sidebar — desktop only, hidden in IDE */}
+      {!isIDE && <FullSidebar />}
+
+      {/* Mobile drawer */}
       {!isIDE && <CyberSidebar />}
+
+      {/* Onboarding */}
       {!isIDE && <OnboardingModal />}
 
-      {/* Content — offset by icon rail on desktop */}
-      <div className={!isIDE ? "md:pl-[52px]" : ""}>
+      {/* Floating deploy button */}
+      {!isIDE && <FloatingDeployButton />}
+
+      {/* Content — offset by sidebar width on desktop */}
+      <div className={!isIDE ? "md:pl-[220px]" : ""}>
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/s/:id" component={SharePage} />
