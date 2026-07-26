@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,23 +16,34 @@ import WizardPage from "@/pages/wizard";
 import MediaPage from "@/pages/media";
 import HistoryPage from "@/pages/history";
 import AgentPage from "@/pages/agent";
+import ProjectsPage from "@/pages/projects";
+import WorkspacePage from "@/pages/workspace";
 
 const queryClient = new QueryClient();
 
 function Router() {
+  const [location] = useLocation();
+  const isIDE = location.startsWith("/workspace/");
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/s/:id" component={SharePage} />
-      <Route path="/dashboard" component={Dashboard} />
-      <Route path="/templates" component={TemplatesPage} />
-      <Route path="/settings" component={SettingsPage} />
-      <Route path="/wizard" component={WizardPage} />
-      <Route path="/media" component={MediaPage} />
-      <Route path="/history" component={HistoryPage} />
-      <Route path="/agent" component={AgentPage} />
-      <Route component={NotFound} />
-    </Switch>
+    <>
+      {/* Sidebar + onboarding not shown in the full-screen IDE */}
+      {!isIDE && <CyberSidebar />}
+      {!isIDE && <OnboardingModal />}
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/s/:id" component={SharePage} />
+        <Route path="/dashboard" component={Dashboard} />
+        <Route path="/templates" component={TemplatesPage} />
+        <Route path="/settings" component={SettingsPage} />
+        <Route path="/wizard" component={WizardPage} />
+        <Route path="/media" component={MediaPage} />
+        <Route path="/history" component={HistoryPage} />
+        <Route path="/agent" component={AgentPage} />
+        <Route path="/projects" component={ProjectsPage} />
+        <Route path="/workspace/:id" component={WorkspacePage} />
+        <Route component={NotFound} />
+      </Switch>
+    </>
   );
 }
 
@@ -43,10 +54,7 @@ function App() {
         <QueryClientProvider client={queryClient}>
           <TooltipProvider>
             <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-              {/* Global Cyber sidebar — available on every route */}
-              <CyberSidebar />
               <Router />
-              <OnboardingModal />
             </WouterRouter>
             <Toaster />
           </TooltipProvider>

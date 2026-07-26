@@ -1,3 +1,5 @@
 - [Orval codegen duplicate fix](orval-codegen-duplicate.md) — orval regenerates api-zod/src/index.ts; patch it post-generation in the codegen script.
 - [API server auth user typing](api-auth-user-typing.md) — AuthUser not exported from api-zod; use uid() helper with unknown cast to access req.user.id in routes.
 - [Type detection canonical pattern](type-detection-pattern.md) — use exported detectSiteType() from generate-website.ts for all frontend type detection; avoids stale regex copies.
+- [Express 5 compatibility](express5-compat.md) — named wildcards, CJS createRequire pattern, req.params.id as string|string[], no node-pty.
+- [IDE architecture](ide-architecture.md) — full IDE routes, layout, components, DB schema, build order for workspace packages.

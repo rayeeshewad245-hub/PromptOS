@@ -38,7 +38,8 @@ const NAV_SECTIONS: NavSection[] = [
   {
     heading: "WORKSPACE",
     items: [
-      { label: "My Projects",    icon: FolderOpen, href: "/dashboard" },
+      { label: "IDE Projects",   icon: Terminal,   href: "/projects" },
+      { label: "My Sites",       icon: FolderOpen, href: "/dashboard" },
       { label: "Prompt History", icon: History,    href: "/history" },
       { label: "Favorites",      icon: Star,       href: "/history" },
     ],

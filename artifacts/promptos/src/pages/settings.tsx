@@ -9,7 +9,9 @@ import {
   User, Building2, Users, Key, CreditCard, Bell, Palette, Globe,
   ArrowLeft, Check, Copy, Trash2, Plus, Eye, EyeOff, Shield,
   Sparkles, Moon, Sun, ChevronRight, LogOut, RefreshCw, Plug2, ExternalLink,
+  Github, Loader2,
 } from "lucide-react";
+import { githubApi } from "@/lib/ide-api";
 import { getCanvaApiKey, setCanvaApiKey, clearCanvaApiKey } from "@/lib/canva";
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
@@ -542,6 +544,106 @@ function LanguageSection() {
 }
 
 /* ── Section: Integrations ──────────────────────────────────────────────── */
+function GitHubCard() {
+  const [pat, setPat] = useState("");
+  const [showPat, setShowPat] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [ghUser, setGhUser] = useState<{ login: string; name: string; avatar_url: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    githubApi.me().then((r) => {
+      if (r.connected && r.githubUser) setGhUser(r.githubUser as { login: string; name: string; avatar_url: string });
+    }).finally(() => setLoading(false));
+  }, []);
+
+  const connect = async () => {
+    if (!pat.trim()) return;
+    setConnecting(true); setError(null);
+    try {
+      const r = await githubApi.connect(pat.trim());
+      setGhUser(r.githubUser as unknown as { login: string; name: string; avatar_url: string });
+      setPat("");
+    } catch (e) { setError(String(e)); }
+    finally { setConnecting(false); }
+  };
+
+  const disconnect = async () => {
+    setDisconnecting(true);
+    try { await githubApi.disconnect(); setGhUser(null); } catch {}
+    finally { setDisconnecting(false); }
+  };
+
+  return (
+    <Card>
+      <CardHeader title="GitHub" desc="Connect your GitHub account to clone repos, push projects, and sync code." />
+      <div className="p-6 flex flex-col gap-4">
+        {loading ? (
+          <div className="flex items-center gap-2 text-sm" style={{ color: "var(--pg-text-3)" }}>
+            <Loader2 size={14} className="animate-spin" /> Checking connection...
+          </div>
+        ) : ghUser ? (
+          <div className="flex items-center gap-3">
+            <img src={ghUser.avatar_url} alt="" className="w-10 h-10 rounded-full border border-white/10" />
+            <div className="flex-1">
+              <p className="text-sm font-bold" style={{ color: "var(--pg-text)" }}>{ghUser.name || ghUser.login}</p>
+              <p className="text-xs font-mono" style={{ color: "var(--pg-text-3)" }}>@{ghUser.login}</p>
+            </div>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full"
+              style={{ background: "rgba(0,255,102,0.1)", color: "var(--pg-accent)", border: "1px solid var(--pg-accent-border)" }}>
+              ● Connected
+            </span>
+          </div>
+        ) : (
+          <>
+            {error && (
+              <p className="text-xs font-mono px-3 py-2 rounded-lg" style={{ background: "rgba(239,68,68,0.1)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.2)" }}>
+                {error}
+              </p>
+            )}
+            <div>
+              <Label>Personal Access Token</Label>
+              <div className="relative">
+                <input type={showPat ? "text" : "password"} value={pat} onChange={(e) => setPat(e.target.value)}
+                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                  className="w-full h-10 px-3 pr-10 rounded-xl text-sm font-mono outline-none transition-all"
+                  style={{ background: "var(--pg-surface-2)", border: "1px solid var(--pg-border-strong)", color: "var(--pg-text)" }}
+                  onKeyDown={(e) => e.key === "Enter" && connect()} />
+                <button onClick={() => setShowPat(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: "var(--pg-text-4)" }}>
+                  {showPat ? <EyeOff size={14} /> : <Eye size={14} />}
+                </button>
+              </div>
+              <p className="text-[10px] font-mono mt-1.5" style={{ color: "var(--pg-text-4)" }}>
+                Requires <code>repo</code> + <code>read:user</code> scopes. Token is encrypted server-side.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button onClick={connect} disabled={!pat.trim() || connecting}
+                className="flex items-center gap-1.5 text-xs font-bold font-mono px-4 py-2 rounded-xl transition-all disabled:opacity-50"
+                style={{ background: "rgba(0,255,102,0.12)", color: "var(--pg-accent)", border: "1px solid var(--pg-accent-border)" }}>
+                {connecting ? <Loader2 size={12} className="animate-spin" /> : <Github size={12} />} Connect
+              </button>
+              <a href="https://github.com/settings/tokens/new?scopes=repo,read:user" target="_blank" rel="noopener noreferrer"
+                className="flex items-center gap-1 text-xs font-mono transition-all" style={{ color: "var(--pg-text-3)" }}>
+                Create token <ExternalLink size={10} />
+              </a>
+            </div>
+          </>
+        )}
+        {ghUser && (
+          <button onClick={disconnect} disabled={disconnecting}
+            className="self-start flex items-center gap-1.5 text-xs font-mono px-4 py-2 rounded-xl transition-all"
+            style={{ color: "#ef4444", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)" }}>
+            {disconnecting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />} Disconnect
+          </button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 function IntegrationsSection() {
   const [canvaKey, setCanvaKey] = useState(() => getCanvaApiKey() ?? "");
   const [showKey, setShowKey] = useState(false);
@@ -566,6 +668,7 @@ function IntegrationsSection() {
 
   return (
     <div className="flex flex-col gap-4">
+      <GitHubCard />
       <Card>
         <CardHeader title="Canva Design Button" desc="Let users open and edit designs in Canva directly from PromptOS." />
         <div className="p-6 flex flex-col gap-5">
