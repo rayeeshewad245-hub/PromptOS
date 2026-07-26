@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import JSZip from "jszip";
 import {
-  Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2,
+  Loader2, Terminal, Code2, Sparkles, Monitor, FileCode2,
   Clock, Link, Check, BookmarkPlus, User, FolderArchive,
   Zap, Share2, BarChart3, Globe, ShieldCheck, ChevronDown,
   ArrowRight, Star, Wand2, ChevronUp, History, Camera, ExternalLink, Key, X as XIcon,
