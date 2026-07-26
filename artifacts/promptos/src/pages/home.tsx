@@ -6,17 +6,20 @@ import {
   Loader2, Terminal, Code2, Sparkles, Download, Monitor, FileCode2,
   Clock, Link, Check, BookmarkPlus, User, FolderArchive,
   Zap, Share2, BarChart3, Globe, ShieldCheck, ChevronDown,
-  ArrowRight, Star, Wand2, ChevronUp, History,
+  ArrowRight, Star, Wand2, ChevronUp, History, Camera, ExternalLink, Key, X as XIcon,
 } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import BrowserMockup from "@/components/browser-mockup";
 import SourcePanel from "@/components/source-panel";
 import HistoryPanel from "@/components/history-panel";
+import ImageUploadZone, { type UploadedImage } from "@/components/image-upload-zone";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { generateWebsite, detectSiteType } from "@/lib/generate-website";
 import { loadHistory, saveToHistory, type HistoryEntry } from "@/lib/history";
 import { createHistoryEntry } from "@/lib/history-api";
+import { captureHtmlScreenshot } from "@/lib/screenshot";
+import { openCanvaEditor, getCanvaApiKey, setCanvaApiKey } from "@/lib/canva";
 
 type OutputTab = "preview" | "source";
 
@@ -246,6 +249,15 @@ export default function Home() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
 
+  // Image upload
+  const [uploadedImage, setUploadedImage] = useState<UploadedImage | null>(null);
+  // Screenshot
+  const [screenshotting, setScreenshotting] = useState(false);
+  // Canva integration
+  const [canvaKeyPrompt, setCanvaKeyPrompt] = useState(false);
+  const [canvaKeyInput, setCanvaKeyInput] = useState("");
+  const [canvaConnecting, setCanvaConnecting] = useState(false);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const generatorRef = useRef<HTMLDivElement>(null);
@@ -282,7 +294,11 @@ export default function Home() {
     setGeneratedHtml(null);
     setActiveTab("preview");
     setTimeout(() => {
-      const html = generateWebsite(prompt);
+      // Enrich prompt with reference image color context if available
+      const enrichedPrompt = uploadedImage
+        ? `${prompt} — match a color palette inspired by: ${uploadedImage.colors.join(", ")}`
+        : prompt;
+      const html = generateWebsite(enrichedPrompt);
       const type = detectSiteType(prompt);
       setGeneratedHtml(html);
       setSiteType(type);
@@ -352,6 +368,44 @@ export default function Home() {
       setTimeout(() => setShareSuccess(false), 3000);
     } catch { console.error("Share failed"); }
     finally { setSharing(false); }
+  };
+
+  const handleScreenshot = async () => {
+    if (!generatedHtml || screenshotting) return;
+    setScreenshotting(true);
+    try {
+      const slug = (siteType || "website").toLowerCase().replace(/\s+/g, "-");
+      await captureHtmlScreenshot(generatedHtml, {
+        filename: `${slug}-${new Date().toISOString().slice(0, 10)}.png`,
+        scale: 1.5,
+        width: 1280,
+        height: 900,
+      });
+    } catch (err) { console.error("Screenshot failed", err); }
+    finally { setScreenshotting(false); }
+  };
+
+  const handleCanva = async () => {
+    const key = getCanvaApiKey();
+    if (!key) { setCanvaKeyPrompt(true); return; }
+    try {
+      setCanvaConnecting(true);
+      await openCanvaEditor();
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "NO_API_KEY") setCanvaKeyPrompt(true);
+    } finally { setCanvaConnecting(false); }
+  };
+
+  const handleCanvaKeySubmit = async () => {
+    if (!canvaKeyInput.trim()) return;
+    setCanvaApiKey(canvaKeyInput.trim());
+    setCanvaKeyPrompt(false);
+    setCanvaKeyInput("");
+    try {
+      setCanvaConnecting(true);
+      await openCanvaEditor();
+    } catch { /* ignore */ }
+    finally { setCanvaConnecting(false); }
   };
 
   const scrollToGenerator = () => {
@@ -526,6 +580,14 @@ export default function Home() {
                   </span>
                 </div>
               </div>
+            </div>
+
+            {/* ── Image Upload Zone ───────────────────────────────────────── */}
+            <div className="mt-3">
+              <ImageUploadZone
+                currentImage={uploadedImage}
+                onImageSelect={setUploadedImage}
+              />
             </div>
 
             <button
@@ -722,6 +784,24 @@ export default function Home() {
                   onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-3)"; e.currentTarget.style.borderColor = "var(--pg-border)"; }}>
                   {exportingZip ? <Loader2 size={12} className="animate-spin" /> : <FolderArchive size={12} />}
                   {exportingZip ? "Zipping…" : "Export ZIP"}
+                </button>
+                {/* Screenshot */}
+                <button onClick={handleScreenshot} disabled={screenshotting} data-testid="button-screenshot"
+                  className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-colors whitespace-nowrap disabled:opacity-50"
+                  style={{ color: "var(--pg-text-3)", borderColor: "var(--pg-border)", background: "var(--pg-chip-bg)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-accent)"; e.currentTarget.style.borderColor = "var(--pg-accent-border)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-3)"; e.currentTarget.style.borderColor = "var(--pg-border)"; }}>
+                  {screenshotting ? <Loader2 size={12} className="animate-spin" /> : <Camera size={12} />}
+                  {screenshotting ? "Capturing…" : "Screenshot"}
+                </button>
+                {/* Edit in Canva */}
+                <button onClick={handleCanva} disabled={canvaConnecting} data-testid="button-canva"
+                  className="flex items-center gap-1.5 text-xs font-mono border rounded-full px-3 py-1.5 transition-colors whitespace-nowrap disabled:opacity-50"
+                  style={{ color: "#7c3aed", borderColor: "rgba(124,58,237,0.35)", background: "rgba(124,58,237,0.08)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(124,58,237,0.15)"; e.currentTarget.style.borderColor = "rgba(124,58,237,0.55)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(124,58,237,0.08)"; e.currentTarget.style.borderColor = "rgba(124,58,237,0.35)"; }}>
+                  {canvaConnecting ? <Loader2 size={12} className="animate-spin" /> : <ExternalLink size={12} />}
+                  {canvaConnecting ? "Connecting…" : "Edit in Canva"}
                 </button>
               </div>
             </div>
@@ -930,6 +1010,84 @@ export default function Home() {
         onRestore={handleRestore}
         onEntriesChange={setHistory}
       />
+
+      {/* ── Canva API Key Dialog ──────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {canvaKeyPrompt && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[60]"
+              style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }}
+              onClick={() => setCanvaKeyPrompt(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.2 }}
+              className="fixed z-[61] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm mx-4 rounded-2xl p-6 shadow-2xl"
+              style={{ background: "var(--pg-surface)", border: "1px solid var(--pg-border-strong)" }}>
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center"
+                    style={{ background: "rgba(124,58,237,0.12)", border: "1px solid rgba(124,58,237,0.25)" }}>
+                    <Key size={16} style={{ color: "#7c3aed" }} />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold" style={{ color: "var(--pg-text)" }}>Connect Canva</h3>
+                    <p className="text-xs font-mono" style={{ color: "var(--pg-text-4)" }}>Design Button API</p>
+                  </div>
+                </div>
+                <button onClick={() => setCanvaKeyPrompt(false)}
+                  className="flex items-center justify-center w-7 h-7 rounded-lg transition-colors"
+                  style={{ color: "var(--pg-text-4)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--pg-text)"; e.currentTarget.style.background = "var(--pg-surface-2)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = "var(--pg-text-4)"; e.currentTarget.style.background = "transparent"; }}>
+                  <XIcon size={14} />
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                <p className="text-xs leading-relaxed" style={{ color: "var(--pg-text-3)" }}>
+                  Get your free API key from{" "}
+                  <a href="https://www.canva.com/developers/" target="_blank" rel="noopener noreferrer"
+                    className="underline" style={{ color: "#7c3aed" }}>
+                    canva.com/developers
+                  </a>
+                  {" "}→ Design Button section. It's free and takes 2 minutes.
+                </p>
+                <input
+                  type="password"
+                  value={canvaKeyInput}
+                  onChange={(e) => setCanvaKeyInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") handleCanvaKeySubmit(); }}
+                  placeholder="Paste your Canva API key…"
+                  autoFocus
+                  className="w-full rounded-xl px-3 py-2.5 text-sm font-mono outline-none border transition-all"
+                  style={{
+                    background: "var(--pg-input-bg)",
+                    borderColor: canvaKeyInput ? "rgba(124,58,237,0.5)" : "var(--pg-border-strong)",
+                    color: "var(--pg-text)",
+                  }}
+                />
+                <button
+                  onClick={handleCanvaKeySubmit}
+                  disabled={!canvaKeyInput.trim()}
+                  className="w-full py-2.5 rounded-xl text-sm font-semibold font-mono transition-all disabled:opacity-40"
+                  style={{ background: "#7c3aed", color: "#fff" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "#6d28d9"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "#7c3aed"; }}>
+                  Connect & Open Canva
+                </button>
+                <p className="text-[10px] font-mono text-center" style={{ color: "var(--pg-text-4)" }}>
+                  Key stored locally — never sent to our servers
+                </p>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
