@@ -1,115 +1,193 @@
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { useSidebar } from "@/lib/sidebar-context";
 import {
-  Home, MessageSquare, Globe, LayoutTemplate, FolderOpen, History,
-  Star, ImageIcon, Camera, ExternalLink, Figma, Plug, Rocket,
-  Settings, User, HelpCircle, MessageCircle, Zap, LogOut, LogIn,
-  Menu, X, Terminal, ChevronRight,
+  Home, MessageSquare, Globe, LayoutTemplate, Terminal, FolderOpen,
+  History, Star, ImageIcon, Settings, Zap, LogOut, LogIn, User,
+  Menu, X, Rocket, ChevronRight, ExternalLink,
 } from "lucide-react";
 
-/* ─── Nav item types ─────────────────────────────────────────────────────── */
+/* ─── Rail items ─────────────────────────────────────────────────────────── */
 
-interface NavItem {
-  label: string;
+interface RailItem {
   icon: React.ElementType;
+  label: string;
   href?: string;
   action?: string;
-  external?: boolean;
   accent?: boolean;
   danger?: boolean;
+  external?: boolean;
+  dividerBefore?: boolean;
 }
 
-interface NavSection {
-  heading?: string;
-  items: NavItem[];
-}
+const RAIL_ITEMS: RailItem[] = [
+  { icon: Home,          label: "Home",          href: "/" },
+  { icon: MessageSquare, label: "AI Chat",        href: "/agent" },
+  { icon: Globe,         label: "Generate",       href: "/" },
+  { icon: LayoutTemplate,label: "Templates",      href: "/templates" },
+  { icon: Terminal,      label: "IDE",            href: "/projects",  dividerBefore: true },
+  { icon: FolderOpen,    label: "My Sites",       href: "/dashboard" },
+  { icon: History,       label: "History",        href: "/history" },
+  { icon: ImageIcon,     label: "Media",          href: "/media" },
+  { icon: Settings,      label: "Settings",       href: "/settings",  dividerBefore: true },
+  { icon: Rocket,        label: "Deploy",         action: "publish",  accent: true },
+];
 
-const NAV_SECTIONS: NavSection[] = [
+const DRAWER_SECTIONS = [
   {
     items: [
-      { label: "Home",             icon: Home,           href: "/" },
-      { label: "AI Chat",          icon: MessageSquare,  href: "/agent" },
-      { label: "Generate Website", icon: Globe,          href: "/",         action: "generate" },
-      { label: "Templates",        icon: LayoutTemplate, href: "/templates" },
+      { icon: Home,          label: "Home",              href: "/" },
+      { icon: MessageSquare, label: "AI Chat",            href: "/agent" },
+      { icon: Globe,         label: "Generate Website",   href: "/" },
+      { icon: LayoutTemplate,label: "Templates",          href: "/templates" },
     ],
   },
   {
     heading: "WORKSPACE",
     items: [
-      { label: "IDE Projects",   icon: Terminal,   href: "/projects" },
-      { label: "My Sites",       icon: FolderOpen, href: "/dashboard" },
-      { label: "Prompt History", icon: History,    href: "/history" },
-      { label: "Favorites",      icon: Star,       href: "/history" },
-    ],
-  },
-  {
-    heading: "TOOLS",
-    items: [
-      { label: "Image Upload",      icon: ImageIcon,  href: "/media" },
-      { label: "Screenshot",        icon: Camera,     href: "/" },
-      { label: "Canva",             icon: ExternalLink, href: "/settings" },
-      { label: "Figma Import",      icon: Figma,      href: "/settings" },
-      { label: "WordPress Export",  icon: Globe,      href: "/" },
-      { label: "Publish",           icon: Rocket,     action: "publish", accent: true },
-    ],
-  },
-  {
-    heading: "INTEGRATIONS",
-    items: [
-      { label: "API Integrations", icon: Plug,     href: "/settings" },
-      { label: "Settings",         icon: Settings, href: "/settings" },
+      { icon: Terminal,   label: "IDE Projects",  href: "/projects" },
+      { icon: FolderOpen, label: "My Sites",      href: "/dashboard" },
+      { icon: History,    label: "History",       href: "/history" },
+      { icon: Star,       label: "Favorites",     href: "/history" },
+      { icon: ImageIcon,  label: "Media",         href: "/media" },
     ],
   },
   {
     heading: "ACCOUNT",
     items: [
-      { label: "Login / Profile", icon: User,          action: "auth" },
-      { label: "Help Center",     icon: HelpCircle,    external: true, href: "https://docs.promptos.app" },
-      { label: "Contact Support", icon: MessageCircle, external: true, href: "mailto:support@promptos.app" },
-      { label: "Upgrade to Pro",  icon: Zap,           href: "/", accent: true },
-      { label: "Logout",          icon: LogOut,        action: "logout", danger: true },
+      { icon: Settings, label: "Settings",       href: "/settings" },
+      { icon: Rocket,   label: "Deploy",         action: "publish",   accent: true },
+      { icon: User,     label: "Profile",        action: "auth" },
+      { icon: Zap,      label: "Upgrade to Pro", href: "/",           accent: true },
+      { icon: LogOut,   label: "Sign Out",       action: "logout",    danger: true },
     ],
   },
 ];
 
-/* ─── Hamburger Button (exported for use in page navs) ───────────────────── */
+/* ─── Tooltip wrapper ────────────────────────────────────────────────────── */
+
+function RailTooltip({ label, children }: { label: string; children: React.ReactNode }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative" onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)}>
+      {children}
+      <AnimatePresence>
+        {show && (
+          <motion.div
+            initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -4 }}
+            transition={{ duration: 0.12 }}
+            className="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-2.5 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap pointer-events-none z-[200]"
+            style={{ background: "#111", color: "#fff", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 8px 24px rgba(0,0,0,0.6)" }}>
+            {label}
+            <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent" style={{ borderRightColor: "#111" }} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ─── Permanent Icon Rail (desktop) ─────────────────────────────────────── */
+
+export function IconRail() {
+  const [location, setLocation] = useLocation();
+  const { isAuthenticated, login, logout } = useAuth();
+
+  function navigate(item: Pick<RailItem, "href" | "action" | "external">) {
+    if (item.action === "auth") { if (isAuthenticated) setLocation("/dashboard"); else login(); return; }
+    if (item.action === "logout") { logout(); return; }
+    if (item.action === "publish") { window.open("https://replit.com/deployments", "_blank"); return; }
+    if (item.external && item.href) { window.open(item.href, "_blank"); return; }
+    if (item.href) setLocation(item.href);
+  }
+
+  const isActive = (item: RailItem) => {
+    if (!item.href) return false;
+    if (item.href === "/") return location === "/";
+    return location.startsWith(item.href);
+  };
+
+  return (
+    <nav className="hidden md:flex fixed left-0 top-0 bottom-0 z-40 flex-col items-center py-3 gap-0.5"
+      style={{ width: "52px", background: "#000", borderRight: "1px solid rgba(255,255,255,0.04)" }}>
+
+      {/* Logo mark */}
+      <button onClick={() => setLocation("/")} className="flex items-center justify-center w-9 h-9 rounded-xl mb-2 transition-all"
+        style={{ background: "rgba(0,255,102,0.12)", border: "1px solid rgba(0,255,102,0.2)" }}>
+        <span className="text-sm font-black" style={{ color: "#00ff66" }}>⬡</span>
+      </button>
+
+      {RAIL_ITEMS.map((item) => {
+        const Icon = item.icon;
+        const active = isActive(item);
+        return (
+          <div key={item.label} className="w-full flex flex-col items-center">
+            {item.dividerBefore && <div className="w-6 h-px my-2" style={{ background: "rgba(255,255,255,0.06)" }} />}
+            <RailTooltip label={item.label}>
+              <button onClick={() => navigate(item)}
+                className="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-150"
+                style={{
+                  color: item.accent ? "#00ff66" : item.danger ? "#ef4444" : active ? "#00ff66" : "rgba(255,255,255,0.35)",
+                  background: active ? "rgba(0,255,102,0.1)" : "transparent",
+                  border: active ? "1px solid rgba(0,255,102,0.2)" : "1px solid transparent",
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.color = item.danger ? "#ef4444" : "#00ff66";
+                  e.currentTarget.style.background = item.danger ? "rgba(239,68,68,0.08)" : "rgba(0,255,102,0.08)";
+                  e.currentTarget.style.border = item.danger ? "1px solid rgba(239,68,68,0.15)" : "1px solid rgba(0,255,102,0.15)";
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.color = item.accent ? "#00ff66" : item.danger ? "#ef4444" : active ? "#00ff66" : "rgba(255,255,255,0.35)";
+                  e.currentTarget.style.background = active ? "rgba(0,255,102,0.1)" : "transparent";
+                  e.currentTarget.style.border = active ? "1px solid rgba(0,255,102,0.2)" : "1px solid transparent";
+                }}>
+                <Icon size={16} strokeWidth={1.75} />
+              </button>
+            </RailTooltip>
+          </div>
+        );
+      })}
+
+      {/* Bottom: user */}
+      <div className="mt-auto">
+        <RailTooltip label={isAuthenticated ? "Profile" : "Sign in"}>
+          <button onClick={() => { if (isAuthenticated) setLocation("/dashboard"); else login(); }}
+            className="flex items-center justify-center w-9 h-9 rounded-full text-xs font-bold transition-all"
+            style={{ background: "rgba(0,255,102,0.1)", color: "#00ff66", border: "1px solid rgba(0,255,102,0.2)" }}
+            onMouseEnter={e => { e.currentTarget.style.background = "rgba(0,255,102,0.2)"; }}
+            onMouseLeave={e => { e.currentTarget.style.background = "rgba(0,255,102,0.1)"; }}>
+            {isAuthenticated ? <User size={15} strokeWidth={1.75} /> : <LogIn size={15} strokeWidth={1.75} />}
+          </button>
+        </RailTooltip>
+      </div>
+    </nav>
+  );
+}
+
+/* ─── Hamburger Button (mobile, exported for page navs) ─────────────────── */
 
 export function HamburgerButton({ className = "" }: { className?: string }) {
   const { open, toggle } = useSidebar();
   return (
-    <button
-      onClick={toggle}
-      aria-label={open ? "Close menu" : "Open menu"}
-      className={`relative flex items-center justify-center w-9 h-9 rounded-lg transition-all duration-200 shrink-0 group ${className}`}
+    <button onClick={toggle} aria-label={open ? "Close menu" : "Open menu"}
+      className={`md:hidden relative flex items-center justify-center w-8 h-8 rounded-lg transition-all shrink-0 ${className}`}
       style={{
         border: "1px solid var(--pg-border-strong)",
         background: open ? "rgba(0,255,102,0.08)" : "transparent",
-        color: open ? "var(--pg-accent)" : "var(--pg-text-3)",
+        color: open ? "var(--pg-accent)" : "var(--pg-text-4)",
       }}
-      onMouseEnter={e => {
-        e.currentTarget.style.borderColor = "var(--pg-accent-border)";
-        e.currentTarget.style.color = "var(--pg-accent)";
-        e.currentTarget.style.background = "rgba(0,255,102,0.06)";
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.borderColor = open ? "var(--pg-accent-border)" : "var(--pg-border-strong)";
-        e.currentTarget.style.color = open ? "var(--pg-accent)" : "var(--pg-text-3)";
-        e.currentTarget.style.background = open ? "rgba(0,255,102,0.08)" : "transparent";
-      }}>
+      onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--pg-accent-border)"; e.currentTarget.style.color = "var(--pg-accent)"; }}
+      onMouseLeave={e => { e.currentTarget.style.borderColor = open ? "var(--pg-accent-border)" : "var(--pg-border-strong)"; e.currentTarget.style.color = open ? "var(--pg-accent)" : "var(--pg-text-4)"; }}>
       <AnimatePresence mode="wait" initial={false}>
         {open ? (
-          <motion.span key="x"
-            initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }}
-            transition={{ duration: 0.15 }}>
-            <X size={15} />
+          <motion.span key="x" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.13 }}>
+            <X size={14} />
           </motion.span>
         ) : (
-          <motion.span key="menu"
-            initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }}
-            transition={{ duration: 0.15 }}>
-            <Menu size={15} />
+          <motion.span key="menu" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.13 }}>
+            <Menu size={14} />
           </motion.span>
         )}
       </AnimatePresence>
@@ -117,115 +195,78 @@ export function HamburgerButton({ className = "" }: { className?: string }) {
   );
 }
 
-/* ─── Main Sidebar Component ─────────────────────────────────────────────── */
+/* ─── Mobile Drawer ──────────────────────────────────────────────────────── */
 
 export default function CyberSidebar() {
   const { open, close } = useSidebar();
   const [, setLocation] = useLocation();
   const { isAuthenticated, user, login, logout } = useAuth();
 
-  function navigate(item: NavItem) {
+  function navigate(item: { href?: string; action?: string; external?: boolean }) {
     close();
-    if (item.action === "auth") {
-      if (isAuthenticated) setLocation("/dashboard");
-      else login();
-      return;
-    }
-    if (item.action === "logout") {
-      logout();
-      return;
-    }
-    if (item.action === "publish") {
-      window.open("https://replit.com/deployments", "_blank");
-      return;
-    }
-    if (item.external && item.href) {
-      window.open(item.href, "_blank");
-      return;
-    }
-    if (item.href) {
-      setLocation(item.href);
-    }
+    if (item.action === "auth") { if (isAuthenticated) setLocation("/dashboard"); else login(); return; }
+    if (item.action === "logout") { logout(); return; }
+    if (item.action === "publish") { window.open("https://replit.com/deployments", "_blank"); return; }
+    if (item.external && item.href) { window.open(item.href, "_blank"); return; }
+    if (item.href) setLocation(item.href);
   }
 
   return (
     <AnimatePresence>
       {open && (
         <>
-          {/* Backdrop */}
-          <motion.div
-            key="backdrop"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          <motion.div key="bd" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[80]"
-            style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)" }}
-            onClick={close}
-          />
+            className="fixed inset-0 z-[80] md:hidden"
+            style={{ background: "rgba(0,0,0,0.8)", backdropFilter: "blur(6px)" }}
+            onClick={close} />
 
-          {/* Panel */}
-          <motion.aside
-            key="panel"
+          <motion.aside key="panel"
             initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }}
-            transition={{ type: "spring", stiffness: 340, damping: 32 }}
-            className="fixed left-0 top-0 bottom-0 z-[90] flex flex-col w-72 overflow-hidden"
-            style={{
-              background: "#000000",
-              borderRight: "1px solid rgba(0,255,102,0.12)",
-              boxShadow: "4px 0 40px rgba(0,0,0,0.9), 2px 0 0 rgba(0,255,102,0.06)",
-            }}>
+            transition={{ type: "spring", stiffness: 380, damping: 36 }}
+            className="fixed left-0 top-0 bottom-0 z-[90] md:hidden flex flex-col overflow-hidden"
+            style={{ width: "280px", background: "#000", borderRight: "1px solid rgba(0,255,102,0.1)", boxShadow: "8px 0 40px rgba(0,0,0,0.95)" }}>
 
-            {/* ── Header ── */}
+            {/* Header */}
             <div className="shrink-0 h-14 flex items-center justify-between px-4"
-              style={{ borderBottom: "1px solid rgba(0,255,102,0.08)" }}>
+              style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center"
-                  style={{ background: "rgba(0,255,102,0.1)", border: "1px solid rgba(0,255,102,0.25)" }}>
-                  <Terminal size={13} style={{ color: "#00ff66" }} />
-                </div>
-                <div>
-                  <span className="text-sm font-bold font-mono tracking-tight" style={{ color: "#ffffff" }}>Prompt</span>
-                  <span className="text-sm font-bold font-mono tracking-tight" style={{ color: "#00ff66" }}>OS</span>
-                </div>
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded"
-                  style={{ background: "rgba(0,255,102,0.1)", color: "#00ff66", border: "1px solid rgba(0,255,102,0.2)", letterSpacing: "0.1em" }}>
-                  v2.0
-                </span>
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center font-black text-sm"
+                  style={{ background: "rgba(0,255,102,0.12)", border: "1px solid rgba(0,255,102,0.22)", color: "#00ff66" }}>⬡</div>
+                <span className="text-sm font-bold font-mono tracking-tight text-white">Prompt<span style={{ color: "#00ff66" }}>OS</span></span>
               </div>
-
-              <button onClick={close}
-                className="w-7 h-7 rounded-md flex items-center justify-center transition-all"
-                style={{ color: "rgba(255,255,255,0.3)" }}
+              <button onClick={close} className="w-7 h-7 rounded-lg flex items-center justify-center transition-all"
+                style={{ color: "rgba(255,255,255,0.25)" }}
                 onMouseEnter={e => { e.currentTarget.style.color = "#00ff66"; e.currentTarget.style.background = "rgba(0,255,102,0.08)"; }}
-                onMouseLeave={e => { e.currentTarget.style.color = "rgba(255,255,255,0.3)"; e.currentTarget.style.background = "transparent"; }}>
+                onMouseLeave={e => { e.currentTarget.style.color = "rgba(255,255,255,0.25)"; e.currentTarget.style.background = "transparent"; }}>
                 <X size={13} />
               </button>
             </div>
 
-            {/* ── User strip ── */}
+            {/* User */}
             {isAuthenticated && user && (
-              <div className="shrink-0 mx-3 mt-3 px-3 py-2.5 rounded-xl flex items-center gap-2.5"
-                style={{ background: "rgba(0,255,102,0.04)", border: "1px solid rgba(0,255,102,0.1)" }}>
+              <div className="shrink-0 mx-3 mt-3 rounded-xl flex items-center gap-2.5 px-3 py-2.5 cursor-pointer transition-all"
+                style={{ background: "rgba(0,255,102,0.04)", border: "1px solid rgba(0,255,102,0.08)" }}
+                onClick={() => { close(); setLocation("/dashboard"); }}>
                 <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
-                  style={{ background: "rgba(0,255,102,0.15)", color: "#00ff66", border: "1px solid rgba(0,255,102,0.3)" }}>
+                  style={{ background: "rgba(0,255,102,0.15)", color: "#00ff66", border: "1px solid rgba(0,255,102,0.25)" }}>
                   {(user.name ?? user.username ?? "U").charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold font-mono truncate" style={{ color: "#ffffff" }}>
-                    {user.name ?? user.username}
-                  </p>
-                  <p className="text-[10px] font-mono" style={{ color: "rgba(0,255,102,0.7)" }}>● Online</p>
+                  <p className="text-xs font-semibold font-mono truncate text-white">{user.name ?? user.username}</p>
+                  <p className="text-[10px] font-mono" style={{ color: "rgba(0,255,102,0.6)" }}>● Online</p>
                 </div>
-                <ChevronRight size={12} style={{ color: "rgba(255,255,255,0.2)", flexShrink: 0 }} />
+                <ChevronRight size={11} style={{ color: "rgba(255,255,255,0.15)", flexShrink: 0 }} />
               </div>
             )}
 
-            {/* ── Nav list ── */}
-            <nav className="flex-1 overflow-y-auto py-3 px-2" style={{ scrollbarWidth: "none" }}>
-              {NAV_SECTIONS.map((section, si) => (
-                <div key={si} className={si > 0 ? "mt-4" : ""}>
+            {/* Nav */}
+            <nav className="flex-1 overflow-y-auto py-3 px-2.5" style={{ scrollbarWidth: "none" }}>
+              {DRAWER_SECTIONS.map((section, si) => (
+                <div key={si} className={si > 0 ? "mt-5" : ""}>
                   {section.heading && (
                     <p className="px-3 mb-1.5 text-[9px] font-mono font-bold tracking-[0.2em]"
-                      style={{ color: "rgba(0,255,102,0.4)" }}>
+                      style={{ color: "rgba(0,255,102,0.3)" }}>
                       {section.heading}
                     </p>
                   )}
@@ -233,48 +274,38 @@ export default function CyberSidebar() {
                     const Icon = item.icon;
                     const isLoginItem = item.action === "auth";
                     const displayLabel = isLoginItem && isAuthenticated ? "Profile" : item.label;
-                    const DisplayIcon = isLoginItem && isAuthenticated ? User : item.danger && isAuthenticated ? LogOut : isLoginItem ? LogIn : Icon;
+                    const DisplayIcon = isLoginItem && isAuthenticated ? User : isLoginItem ? LogIn : Icon;
 
                     return (
-                      <button
-                        key={item.label}
-                        onClick={() => navigate(item)}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-150 group mb-0.5"
-                        style={{
-                          color: item.accent ? "#00ff66" : item.danger ? "#ef4444" : "rgba(255,255,255,0.75)",
-                          background: "transparent",
-                        }}
+                      <button key={item.label} onClick={() => navigate(item)}
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-all duration-150 mb-0.5 group"
+                        style={{ color: (item as { accent?: boolean }).accent ? "#00ff66" : (item as { danger?: boolean }).danger ? "#ef4444" : "rgba(255,255,255,0.65)" }}
                         onMouseEnter={e => {
-                          e.currentTarget.style.background = item.accent
-                            ? "rgba(0,255,102,0.08)"
-                            : item.danger
-                              ? "rgba(239,68,68,0.08)"
-                              : "rgba(255,255,255,0.04)";
-                          e.currentTarget.style.color = item.accent ? "#00ff66" : item.danger ? "#ef4444" : "#ffffff";
-                          const icon = e.currentTarget.querySelector<HTMLElement>(".nav-icon");
-                          if (icon) icon.style.color = item.accent ? "#00ff66" : item.danger ? "#ef4444" : "#00ff66";
+                          const ac = (item as { accent?: boolean }).accent;
+                          const dg = (item as { danger?: boolean }).danger;
+                          e.currentTarget.style.background = dg ? "rgba(239,68,68,0.07)" : "rgba(255,255,255,0.04)";
+                          e.currentTarget.style.color = dg ? "#ef4444" : "#ffffff";
+                          const dot = e.currentTarget.querySelector<HTMLElement>(".rail-dot");
+                          if (dot) dot.style.opacity = "1";
                         }}
                         onMouseLeave={e => {
+                          const ac = (item as { accent?: boolean }).accent;
+                          const dg = (item as { danger?: boolean }).danger;
                           e.currentTarget.style.background = "transparent";
-                          e.currentTarget.style.color = item.accent ? "#00ff66" : item.danger ? "#ef4444" : "rgba(255,255,255,0.75)";
-                          const icon = e.currentTarget.querySelector<HTMLElement>(".nav-icon");
-                          if (icon) icon.style.color = item.accent ? "#00ff66" : item.danger ? "#ef4444" : "rgba(0,255,102,0.5)";
+                          e.currentTarget.style.color = ac ? "#00ff66" : dg ? "#ef4444" : "rgba(255,255,255,0.65)";
+                          const dot = e.currentTarget.querySelector<HTMLElement>(".rail-dot");
+                          if (dot) dot.style.opacity = "0";
                         }}>
-                        <span className="nav-icon flex items-center justify-center w-8 h-8 rounded-lg shrink-0 transition-all"
+                        <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0 transition-all"
                           style={{
-                            background: item.accent
-                              ? "rgba(0,255,102,0.1)"
-                              : item.danger
-                                ? "rgba(239,68,68,0.08)"
-                                : "rgba(255,255,255,0.04)",
-                            color: item.accent ? "#00ff66" : item.danger ? "#ef4444" : "rgba(0,255,102,0.5)",
+                            background: (item as { accent?: boolean }).accent ? "rgba(0,255,102,0.1)" : (item as { danger?: boolean }).danger ? "rgba(239,68,68,0.08)" : "rgba(255,255,255,0.04)",
+                            color: (item as { accent?: boolean }).accent ? "#00ff66" : (item as { danger?: boolean }).danger ? "#ef4444" : "rgba(255,255,255,0.4)",
                           }}>
-                          <DisplayIcon size={14} />
+                          <DisplayIcon size={14} strokeWidth={1.75} />
                         </span>
-                        <span className="text-sm font-mono font-medium">{displayLabel}</span>
-                        {item.external && (
-                          <ExternalLink size={9} className="ml-auto shrink-0 opacity-30" />
-                        )}
+                        <span className="text-sm font-mono font-medium flex-1">{displayLabel}</span>
+                        {(item as { external?: boolean }).external && <ExternalLink size={9} style={{ opacity: 0.25, flexShrink: 0 }} />}
+                        <span className="rail-dot w-1 h-1 rounded-full shrink-0 transition-opacity" style={{ background: "#00ff66", opacity: 0 }} />
                       </button>
                     );
                   })}
@@ -282,20 +313,13 @@ export default function CyberSidebar() {
               ))}
             </nav>
 
-            {/* ── Footer ── */}
-            <div className="shrink-0 px-4 py-3"
-              style={{ borderTop: "1px solid rgba(0,255,102,0.06)" }}>
+            {/* Footer */}
+            <div className="shrink-0 px-4 py-3" style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
               <div className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full"
-                  style={{ background: "#00ff66", boxShadow: "0 0 6px rgba(0,255,102,0.8)" }} />
-                <span className="text-[10px] font-mono" style={{ color: "rgba(255,255,255,0.25)" }}>
-                  SYSTEM ONLINE — v2.0.0
-                </span>
+                <div className="w-1.5 h-1.5 rounded-full" style={{ background: "#00ff66", boxShadow: "0 0 6px rgba(0,255,102,0.8)" }} />
+                <span className="text-[9px] font-mono" style={{ color: "rgba(255,255,255,0.2)" }}>SYSTEM ONLINE</span>
               </div>
-              <div className="mt-1.5 h-px w-full"
-                style={{ background: "linear-gradient(90deg, rgba(0,255,102,0.4) 0%, transparent 100%)" }} />
             </div>
-
           </motion.aside>
         </>
       )}

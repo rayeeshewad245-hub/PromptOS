@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme";
 import { SidebarProvider } from "@/lib/sidebar-context";
 import { OnboardingModal } from "@/components/onboarding-modal";
-import CyberSidebar from "@/components/cyber-sidebar";
+import CyberSidebar, { IconRail } from "@/components/cyber-sidebar";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import SharePage from "@/pages/share";
@@ -24,25 +24,30 @@ const queryClient = new QueryClient();
 function Router() {
   const [location] = useLocation();
   const isIDE = location.startsWith("/workspace/");
+
   return (
     <>
-      {/* Sidebar + onboarding not shown in the full-screen IDE */}
+      {!isIDE && <IconRail />}
       {!isIDE && <CyberSidebar />}
       {!isIDE && <OnboardingModal />}
-      <Switch>
-        <Route path="/" component={Home} />
-        <Route path="/s/:id" component={SharePage} />
-        <Route path="/dashboard" component={Dashboard} />
-        <Route path="/templates" component={TemplatesPage} />
-        <Route path="/settings" component={SettingsPage} />
-        <Route path="/wizard" component={WizardPage} />
-        <Route path="/media" component={MediaPage} />
-        <Route path="/history" component={HistoryPage} />
-        <Route path="/agent" component={AgentPage} />
-        <Route path="/projects" component={ProjectsPage} />
-        <Route path="/workspace/:id" component={WorkspacePage} />
-        <Route component={NotFound} />
-      </Switch>
+
+      {/* Content — offset by icon rail on desktop */}
+      <div className={!isIDE ? "md:pl-[52px]" : ""}>
+        <Switch>
+          <Route path="/" component={Home} />
+          <Route path="/s/:id" component={SharePage} />
+          <Route path="/dashboard" component={Dashboard} />
+          <Route path="/templates" component={TemplatesPage} />
+          <Route path="/settings" component={SettingsPage} />
+          <Route path="/wizard" component={WizardPage} />
+          <Route path="/media" component={MediaPage} />
+          <Route path="/history" component={HistoryPage} />
+          <Route path="/agent" component={AgentPage} />
+          <Route path="/projects" component={ProjectsPage} />
+          <Route path="/workspace/:id" component={WorkspacePage} />
+          <Route component={NotFound} />
+        </Switch>
+      </div>
     </>
   );
 }
