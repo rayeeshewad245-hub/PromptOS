@@ -7,19 +7,21 @@ import { SkeletonBlock, SkeletonText } from "@/components/skeleton";
 import {
   User, Building2, Users, Key, CreditCard, Bell, Palette, Globe,
   ArrowLeft, Check, Copy, Trash2, Plus, Eye, EyeOff, Shield,
-  Sparkles, Moon, Sun, ChevronRight, LogOut, RefreshCw,
+  Sparkles, Moon, Sun, ChevronRight, LogOut, RefreshCw, Plug2, ExternalLink,
 } from "lucide-react";
+import { getCanvaApiKey, setCanvaApiKey, clearCanvaApiKey } from "@/lib/canva";
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 type SettingsSection =
   | "profile" | "workspace" | "team" | "apikeys"
-  | "billing" | "notifications" | "appearance" | "language";
+  | "billing" | "notifications" | "appearance" | "language" | "integrations";
 
 const SECTIONS: { id: SettingsSection; icon: React.ElementType; label: string; desc: string }[] = [
   { id: "profile",       icon: User,       label: "Profile",       desc: "Your public identity" },
   { id: "workspace",     icon: Building2,  label: "Workspace",     desc: "Project settings" },
   { id: "team",          icon: Users,      label: "Team",          desc: "Members & permissions" },
   { id: "apikeys",       icon: Key,        label: "API Keys",      desc: "Access credentials" },
+  { id: "integrations",  icon: Plug2,      label: "Integrations",  desc: "Third-party services" },
   { id: "billing",       icon: CreditCard, label: "Billing",       desc: "Plan & payments" },
   { id: "notifications", icon: Bell,       label: "Notifications", desc: "Alerts & emails" },
   { id: "appearance",    icon: Palette,    label: "Appearance",    desc: "Theme & display" },
@@ -538,6 +540,129 @@ function LanguageSection() {
   );
 }
 
+/* ── Section: Integrations ──────────────────────────────────────────────── */
+function IntegrationsSection() {
+  const [canvaKey, setCanvaKey] = useState(() => getCanvaApiKey() ?? "");
+  const [showKey, setShowKey] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const isConnected = !!getCanvaApiKey();
+
+  const handleSave = () => {
+    if (canvaKey.trim()) {
+      setCanvaApiKey(canvaKey.trim());
+    } else {
+      clearCanvaApiKey();
+    }
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
+  };
+
+  const handleDisconnect = () => {
+    clearCanvaApiKey();
+    setCanvaKey("");
+    setSaved(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card>
+        <CardHeader title="Canva Design Button" desc="Let users open and edit designs in Canva directly from PromptOS." />
+        <div className="p-6 flex flex-col gap-5">
+          {/* Status badge */}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              style={{ background: "rgba(124,58,237,0.12)", border: "1px solid rgba(124,58,237,0.25)" }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" fill="#7c3aed" opacity="0.2"/>
+                <path d="M12 6l-1.5 4.5L6 12l4.5 1.5L12 18l1.5-4.5L18 12l-4.5-1.5L12 6z" fill="#7c3aed"/>
+              </svg>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-bold" style={{ color: "var(--pg-text)" }}>Canva</p>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full"
+                  style={{
+                    background: isConnected ? "rgba(0,255,102,0.1)" : "var(--pg-surface-2)",
+                    color: isConnected ? "var(--pg-accent)" : "var(--pg-text-4)",
+                    border: `1px solid ${isConnected ? "var(--pg-accent-border)" : "var(--pg-border)"}`,
+                  }}>
+                  {isConnected ? "● Connected" : "○ Not connected"}
+                </span>
+              </div>
+              <p className="text-xs mt-0.5" style={{ color: "var(--pg-text-3)" }}>
+                Design Button API — free tier available
+              </p>
+            </div>
+            <a href="https://www.canva.com/developers/" target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1 text-xs font-mono transition-all"
+              style={{ color: "#7c3aed" }}
+              onMouseEnter={e => e.currentTarget.style.opacity = "0.75"}
+              onMouseLeave={e => e.currentTarget.style.opacity = "1"}>
+              Get key <ExternalLink size={10} />
+            </a>
+          </div>
+
+          <div>
+            <Label>Canva API Key</Label>
+            <div className="relative">
+              <input
+                type={showKey ? "text" : "password"}
+                value={canvaKey}
+                onChange={e => setCanvaKey(e.target.value)}
+                placeholder="Paste your Canva Design Button API key…"
+                className="w-full h-10 px-3 pr-10 rounded-xl text-sm font-mono outline-none transition-all"
+                style={{ background: "var(--pg-surface-2)", border: "1px solid var(--pg-border-strong)", color: "var(--pg-text)" }}
+                onFocus={e => { e.currentTarget.style.borderColor = "rgba(124,58,237,0.5)"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(124,58,237,0.1)"; }}
+                onBlur={e => { e.currentTarget.style.borderColor = "var(--pg-border-strong)"; e.currentTarget.style.boxShadow = "none"; }}
+              />
+              <button onClick={() => setShowKey(v => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2"
+                style={{ color: "var(--pg-text-4)" }}>
+                {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
+              </button>
+            </div>
+            <p className="text-[10px] font-mono mt-1.5" style={{ color: "var(--pg-text-4)" }}>
+              Stored locally in your browser — never sent to our servers.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap">
+            <SaveButton onClick={handleSave} saved={saved} />
+            {isConnected && (
+              <button onClick={handleDisconnect}
+                className="flex items-center gap-1.5 text-xs font-mono px-4 py-2 rounded-xl transition-all"
+                style={{ color: "#ef4444", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)" }}
+                onMouseEnter={e => { e.currentTarget.style.background = "rgba(239,68,68,0.15)"; }}
+                onMouseLeave={e => { e.currentTarget.style.background = "rgba(239,68,68,0.08)"; }}>
+                <Trash2 size={12} /> Disconnect
+              </button>
+            )}
+          </div>
+
+          <div className="rounded-xl p-4 flex flex-col gap-2"
+            style={{ background: "var(--pg-surface-2)", border: "1px solid var(--pg-border)" }}>
+            <p className="text-xs font-semibold font-mono" style={{ color: "var(--pg-text-2)" }}>How to get your API key</p>
+            {[
+              "Go to canva.com/developers and sign in",
+              "Select 'Design Button' from the products list",
+              "Create a new app and copy the API key",
+              "Paste it above and click Save changes",
+            ].map((step, i) => (
+              <div key={i} className="flex items-start gap-2.5">
+                <span className="shrink-0 w-5 h-5 rounded-full text-[10px] font-bold font-mono flex items-center justify-center mt-0.5"
+                  style={{ background: "rgba(124,58,237,0.15)", color: "#7c3aed" }}>
+                  {i + 1}
+                </span>
+                <p className="text-xs" style={{ color: "var(--pg-text-3)" }}>{step}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 /* ── Skeleton for settings content ─────────────────────────────────────── */
 function SettingsSkeleton() {
   return (
@@ -591,6 +716,7 @@ export default function SettingsPage() {
     workspace:     <WorkspaceSection />,
     team:          <TeamSection />,
     apikeys:       <ApiKeysSection />,
+    integrations:  <IntegrationsSection />,
     billing:       <BillingSection />,
     notifications: <NotificationsSection />,
     appearance:    <AppearanceSection />,
